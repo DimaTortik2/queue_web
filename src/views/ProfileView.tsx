@@ -11,6 +11,7 @@ import {
   Vibrate,
   SpeakerHigh,
   ArrowsLeftRight,
+  CalendarBlank,
 } from '@phosphor-icons/react';
 import { useUserStore } from '@/store/userStore';
 import {
@@ -36,6 +37,8 @@ export function ProfileView() {
     toggleSounds,
     disableSwapPopups,
     toggleDisableSwapPopups,
+    calendarView,
+    toggleCalendarView,
   } = usePreferencesStore();
 
   const [isEditingName, setIsEditingName] = useState(false);
@@ -330,6 +333,43 @@ export function ProfileView() {
             <div
               className={`w-5 h-5 rounded-full shadow-sm transition-transform duration-150 absolute top-1 border border-black/15 dark:border-white/15 ${
                 disableSwapPopups
+                  ? 'left-6 bg-primary-foreground'
+                  : 'left-1 bg-foreground/70'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* Sub-block 6: Calendar View Toggle */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+            <CalendarBlank size={20} className="text-muted-foreground shrink-0 mt-0.5 sm:mt-0" />
+            <div className="flex flex-col min-w-0 flex-1">
+              <span className="text-xs font-semibold text-foreground">
+                Вид календаря
+              </span>
+              <span className="text-[11px] text-muted-foreground leading-snug">
+                Список очередей отображается как календарь с точками на датах
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={calendarView}
+            onClick={() => {
+              toggleCalendarView();
+              sound.switch();
+              if (!calendarView) haptic.success();
+              else haptic.selection();
+            }}
+            className={`w-12 h-7 rounded-full transition-colors relative tap-press active:scale-95 shrink-0 ${
+              calendarView ? 'bg-primary' : 'bg-secondary'
+            }`}
+          >
+            <div
+              className={`w-5 h-5 rounded-full shadow-sm transition-transform duration-150 absolute top-1 border border-black/15 dark:border-white/15 ${
+                calendarView
                   ? 'left-6 bg-primary-foreground'
                   : 'left-1 bg-foreground/70'
               }`}

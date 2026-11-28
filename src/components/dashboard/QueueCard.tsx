@@ -19,7 +19,9 @@ export function QueueCard({
     ? Math.round((queue.taken_positions / queue.total_positions) * 100)
     : 0;
 
-  const autoDeleteLabel = formatAutoDeleteTime(queue.auto_delete_at);
+  const autoDeleteLabel = formatAutoDeleteTime(queue.auto_delete_at, {
+    hideMidnightTime: true,
+  });
   const queueDateLabel = formatQueueDate(queue.queue_date);
   const myPosition = queue.my_position;
   const isJoined = myPosition != null;
@@ -58,7 +60,7 @@ export function QueueCard({
             {isJoined && (
               <Badge className="whitespace-nowrap bg-primary text-primary-foreground">
                 <CheckCircle size={13} weight="fill" className="shrink-0" />
-                Моё место {myPosition}
+                {myPosition}
               </Badge>
             )}
             {!queue.is_paused && !isJoined && (
@@ -69,8 +71,8 @@ export function QueueCard({
           </div>
         </div>
         {queueDateLabel && (
-          <time dateTime={queue.queue_date ?? undefined} className="col-span-2 flex items-center gap-1.5 whitespace-nowrap pl-8 text-xs font-medium text-muted-foreground">
-            <CalendarBlank size={14} className="shrink-0" />
+          <time dateTime={queue.queue_date ?? undefined} className="col-span-2 flex items-center gap-1.5 whitespace-nowrap pl-8 text-[13px] font-medium text-foreground/80">
+            <CalendarBlank size={15} className="shrink-0" />
             {queueDateLabel}
           </time>
         )}
@@ -90,8 +92,8 @@ export function QueueCard({
             Занято {queue.taken_positions} из {queue.total_positions} мест
           </span>
           {autoDeleteLabel && (
-            <span className="flex items-center gap-1 shrink-0">
-              <Trash size={13} weight="bold" />
+            <span className="flex items-center gap-1 shrink-0 text-[11px] text-muted-foreground/65">
+              <Trash size={12} weight="bold" />
               {autoDeleteLabel}
             </span>
           )}

@@ -6,18 +6,21 @@ import {
   formatAutoDeleteTime,
   getDefaultMskDateTime,
   getMskMidnightIso,
+  getNextDayMskMidnight,
   buildMskIsoString,
 } from '@/lib/dateUtils';
 
-export type AutoDeletePreset = 'never' | '3h' | 'midnight' | '24h' | 'custom';
+export type AutoDeletePreset = 'never' | '3h' | 'midnight' | 'custom';
 
 interface AutoDeleteSelectorProps {
   value: string | null;
+  queueDate?: string;
   onChange: (isoString: string | null, isValid: boolean) => void;
 }
 
-export function AutoDeleteSelector({ onChange }: AutoDeleteSelectorProps) {
+export function AutoDeleteSelector({ queueDate, onChange }: AutoDeleteSelectorProps) {
   const [preset, setPreset] = useState<AutoDeletePreset>('never');
+  const [hasManualSelection, setHasManualSelection] = useState(false);
   const [isCalendarDrawerOpen, setIsCalendarDrawerOpen] = useState(false);
 
   // Default custom MSK values
@@ -25,6 +28,24 @@ export function AutoDeleteSelector({ onChange }: AutoDeleteSelectorProps) {
   const [customDate, setCustomDate] = useState<Date>(() => defaultMsk.date);
   const [customTime, setCustomTime] = useState<string>(() => defaultMsk.time);
   const [customIsoString, setCustomIsoString] = useState<string | null>(null);
+
+  // Default auto-delete to "На след. день" (00:00 of the day after queueDate)
+  useEffect(() => {
+    if (hasManualSelection) return;
+
+    if (!queueDate) {
+      setPreset('never');
+      return;
+    }
+
+    const nextDay = getNextDayMskMidnight(queueDate);
+    if (!nextDay || new Date(nextDay.isoString).getTime() <= Date.now()) {
+      setPreset('never');
+      return;
+    }
+
+    setPreset('midnight');
+  }, [queueDate, hasManualSelection]);
 
   // Compute ISO string according to current preset
   const { isoString, isValid, customTimeLabel } = useMemo(() => {
@@ -48,18 +69,11 @@ export function AutoDeleteSelector({ onChange }: AutoDeleteSelectorProps) {
     }
 
     if (preset === 'midnight') {
-      const midnightIso = getMskMidnightIso();
+      const nextDay = queueDate ? getNextDayMskMidnight(queueDate) : null;
+      const nextDayValid =
+        nextDay && new Date(nextDay.isoString).getTime() > currentNow.getTime();
       return {
-        isoString: midnightIso,
-        isValid: true,
-        customTimeLabel: null,
-      };
-    }
-
-    if (preset === '24h') {
-      const target = new Date(currentNow.getTime() + 24 * 60 * 60 * 1000);
-      return {
-        isoString: target.toISOString(),
+        isoString: nextDayValid ? nextDay.isoString : getMskMidnightIso(),
         isValid: true,
         customTimeLabel: null,
       };
@@ -86,14 +100,21 @@ export function AutoDeleteSelector({ onChange }: AutoDeleteSelectorProps) {
       isValid: !isPast,
       customTimeLabel: label,
     };
-  }, [preset, customDate, customTime, customIsoString]);
+  }, [preset, queueDate, customDate, customTime, customIsoString]);
 
   // Propagate changes to parent
   useEffect(() => {
     onChange(isoString, isValid);
   }, [isoString, isValid, onChange]);
 
+  const handleSelectPreset = (nextPreset: Exclude<AutoDeletePreset, 'custom'>) => {
+    haptic.selection();
+    setHasManualSelection(true);
+    setPreset(nextPreset);
+  };
+
   const handleCustomConfirm = (date: Date, time: string, iso: string) => {
+    setHasManualSelection(true);
     setCustomDate(date);
     setCustomTime(time);
     setCustomIsoString(iso);
@@ -110,14 +131,11 @@ export function AutoDeleteSelector({ onChange }: AutoDeleteSelectorProps) {
           </label>
         </div>
 
-        {/* Presets: "Никогда", "Через 3 часа", "В 00:00", "Через 24 часа", "Другое" */}
+        {/* Presets: "Никогда", "Через 3 часа", "На след. день", "Другое" */}
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            onClick={() => {
-              haptic.selection();
-              setPreset('never');
-            }}
+            onClick={() => handleSelectPreset('never')}
             className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
               preset === 'never'
                 ? 'bg-foreground text-background shadow-sm'
@@ -129,10 +147,7 @@ export function AutoDeleteSelector({ onChange }: AutoDeleteSelectorProps) {
 
           <button
             type="button"
-            onClick={() => {
-              haptic.selection();
-              setPreset('3h');
-            }}
+            onClick={() => handleSelectPreset('3h')}
             className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
               preset === '3h'
                 ? 'bg-foreground text-background shadow-sm'
@@ -144,32 +159,14 @@ export function AutoDeleteSelector({ onChange }: AutoDeleteSelectorProps) {
 
           <button
             type="button"
-            onClick={() => {
-              haptic.selection();
-              setPreset('midnight');
-            }}
+            onClick={() => handleSelectPreset('midnight')}
             className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
               preset === 'midnight'
                 ? 'bg-foreground text-background shadow-sm'
                 : 'bg-secondary text-foreground hover:bg-secondary/80'
             }`}
           >
-            В 00:00
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              haptic.selection();
-              setPreset('24h');
-            }}
-            className={`px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-              preset === '24h'
-                ? 'bg-foreground text-background shadow-sm'
-                : 'bg-secondary text-foreground hover:bg-secondary/80'
-            }`}
-          >
-            Через 24 часа
+            На след. день
           </button>
 
           <button

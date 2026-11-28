@@ -69,6 +69,7 @@ interface PreferencesState {
   hapticsEnabled: boolean;
   soundsEnabled: boolean;
   disableSwapPopups: boolean;
+  calendarView: boolean;
   setTheme: (theme: ThemeMode) => void;
   setAccentMode: (mode: AccentMode) => void;
   setCustomColor: (hex: string) => void;
@@ -81,6 +82,8 @@ interface PreferencesState {
   setSoundsEnabled: (enabled: boolean) => void;
   toggleDisableSwapPopups: () => void;
   setDisableSwapPopups: (disabled: boolean) => void;
+  toggleCalendarView: () => void;
+  setCalendarView: (enabled: boolean) => void;
   resetPreferences: () => void;
 }
 
@@ -94,6 +97,7 @@ export const usePreferencesStore = create<PreferencesState>()(
       hapticsEnabled: true,
       soundsEnabled: false,
       disableSwapPopups: false,
+      calendarView: false,
 
       setTheme: (theme: ThemeMode) => {
         set({ theme });
@@ -156,6 +160,14 @@ export const usePreferencesStore = create<PreferencesState>()(
         set({ disableSwapPopups });
       },
 
+      toggleCalendarView: () => {
+        set({ calendarView: !get().calendarView });
+      },
+
+      setCalendarView: (calendarView: boolean) => {
+        set({ calendarView });
+      },
+
       resetPreferences: () => {
         set({
           theme: "system",
@@ -165,6 +177,7 @@ export const usePreferencesStore = create<PreferencesState>()(
           hapticsEnabled: true,
           soundsEnabled: false,
           disableSwapPopups: false,
+          calendarView: false,
         });
         applyTheme("system");
         applyAccentColor("default", DEFAULT_ACCENT_HEX);
@@ -172,11 +185,14 @@ export const usePreferencesStore = create<PreferencesState>()(
     }),
     {
       name: "queue_preferences_storage",
-      version: 1,
+      version: 2,
       migrate: (persistedState: unknown, version: number) => {
         const state = (persistedState || {}) as Partial<PreferencesState>;
         if (version < 1) {
           state.soundsEnabled = false;
+        }
+        if (version < 2) {
+          state.calendarView = false;
         }
         return state as PreferencesState;
       },

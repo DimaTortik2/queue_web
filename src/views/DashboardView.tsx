@@ -13,6 +13,7 @@ import {
   useSubjectsList,
 } from '@/hooks/useQueueApi';
 import { QueueCard } from '@/components/dashboard/QueueCard';
+import { QueueCalendarView } from '@/components/queue/QueueCalendarView';
 import { QueueSlotsModal } from '@/components/queue/QueueSlotsModal';
 import { SwapRequestDrawer } from '@/components/queue/SwapRequestDrawer';
 import { CreateQueueDrawer } from '@/components/queue/CreateQueueDrawer';
@@ -30,12 +31,27 @@ interface DashboardViewProps {
 export function DashboardView({ queueStartParam, onQueueStartParamHandled }: DashboardViewProps) {
   const { user } = useUserStore();
   const pinnedSubjects = usePreferencesStore((state) => state.pinnedSubjects);
+  const calendarView = usePreferencesStore((state) => state.calendarView);
 
   const [search, setSearch] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<QueueFilter>(null);
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const showMyQueues = selectedFilter === MY_QUEUES;
   const selectedSubjectFilter = typeof selectedFilter === 'string' ? selectedFilter : null;
+
+  // Calendar view state (lifted here so month/selectedDate survive filter changes)
+  const [calMonth, setCalMonth] = useState(() => {
+    const d = new Date();
+    d.setDate(1);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  });
+  const [calSelectedDate, setCalSelectedDate] = useState<Date | null>(null);
+
+  // Reset scroll position when switching between calendar and list view.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [calendarView]);
 
   // Modals state
   const [selectedQueueSubject, setSelectedQueueSubject] = useState<
@@ -228,7 +244,8 @@ export function DashboardView({ queueStartParam, onQueueStartParamHandled }: Das
         />
       </div>
 
-      <div role="group" aria-label="Фильтры очередей" className="flex min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 scroll-smooth snap-x snap-mandatory">
+      {/* Filters row — always visible */}
+      <div role="group" aria-label="Фильтры очередей" className="flex min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
         {filters.map(({ key, label, value }) => {
           const isSelected = selectedFilter === value;
           return (
@@ -237,7 +254,7 @@ export function DashboardView({ queueStartParam, onQueueStartParamHandled }: Das
               type="button"
               aria-pressed={isSelected}
               onClick={() => handleSelectFilter(value)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 snap-start transition-all duration-150 tap-press active:scale-95 ${
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-150 tap-press active:scale-95 ${
                 isSelected ? 'bg-foreground text-background' : 'bg-secondary text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -250,9 +267,19 @@ export function DashboardView({ queueStartParam, onQueueStartParamHandled }: Das
         })}
       </div>
 
-      {/* Queues List */}
-      <div className="flex flex-col gap-4">
-        {isErrorQueues ? (
+      {/* Queue display: calendar OR list */}
+      {calendarView && !search.trim() ? (
+        <QueueCalendarView
+          queues={filteredQueues}
+          calMonth={calMonth}
+          selectedDate={calSelectedDate}
+          onMonthChange={setCalMonth}
+          onSelectDate={setCalSelectedDate}
+          onOpenQueue={handleOpenQueue}
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {isErrorQueues ? (
           <RetryBanner
             message="Не удалось загрузить очереди"
             onRetry={() => refetchQueues()}
@@ -311,6 +338,7 @@ export function DashboardView({ queueStartParam, onQueueStartParamHandled }: Das
           </div>
         )}
       </div>
+      )}
 
       {/* Interactive Slots Drawer */}
       <QueueSlotsModal

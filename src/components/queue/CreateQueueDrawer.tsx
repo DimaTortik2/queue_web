@@ -50,6 +50,7 @@ export function CreateQueueDrawer({ isOpen, onClose, onShare }: CreateQueueDrawe
   const [joinImmediately, setJoinImmediately] = useState<boolean>(true);
   const [autoDeleteAt, setAutoDeleteAt] = useState<string | null>(null);
   const [isAutoDeleteValid, setIsAutoDeleteValid] = useState<boolean>(true);
+  const [autoDeleteResetKey, setAutoDeleteResetKey] = useState<number>(0);
 
   const subjects = subjectsData?.subject_list || [];
   const isCustomSubject = selectedSubject === 'custom';
@@ -159,6 +160,7 @@ export function CreateQueueDrawer({ isOpen, onClose, onShare }: CreateQueueDrawe
           setChosenPosition(1);
           setAutoDeleteAt(null);
           setIsAutoDeleteValid(true);
+          setAutoDeleteResetKey((prev) => prev + 1);
         },
       },
     );
@@ -303,7 +305,9 @@ export function CreateQueueDrawer({ isOpen, onClose, onShare }: CreateQueueDrawe
 
           {/* Auto-Delete / Self-Destruct Selection */}
           <AutoDeleteSelector
+            key={autoDeleteResetKey}
             value={autoDeleteAt}
+            queueDate={queueDate}
             onChange={handleAutoDeleteChange}
           />
 
