@@ -3,6 +3,14 @@ import { persist } from "zustand/middleware";
 
 export type ThemeMode = "system" | "light" | "dark";
 export type AccentMode = "default" | "custom";
+export type TextSize = "xs" | "s" | "m" | "l";
+
+const TEXT_SIZE_PX: Record<TextSize, string> = {
+  xs: "14.5px",
+  s: "16px",
+  m: "17.5px",
+  l: "19px",
+};
 
 export const DEFAULT_ACCENT_HEX = "#7c3aed";
 
@@ -70,6 +78,7 @@ interface PreferencesState {
   soundsEnabled: boolean;
   disableSwapPopups: boolean;
   calendarView: boolean;
+  textSize: TextSize;
   setTheme: (theme: ThemeMode) => void;
   setAccentMode: (mode: AccentMode) => void;
   setCustomColor: (hex: string) => void;
@@ -84,6 +93,7 @@ interface PreferencesState {
   setDisableSwapPopups: (disabled: boolean) => void;
   toggleCalendarView: () => void;
   setCalendarView: (enabled: boolean) => void;
+  setTextSize: (size: TextSize) => void;
   resetPreferences: () => void;
 }
 
@@ -98,6 +108,7 @@ export const usePreferencesStore = create<PreferencesState>()(
       soundsEnabled: false,
       disableSwapPopups: false,
       calendarView: false,
+      textSize: "s",
 
       setTheme: (theme: ThemeMode) => {
         set({ theme });
@@ -168,6 +179,11 @@ export const usePreferencesStore = create<PreferencesState>()(
         set({ calendarView });
       },
 
+      setTextSize: (textSize: TextSize) => {
+        set({ textSize });
+        applyTextSize(textSize);
+      },
+
       resetPreferences: () => {
         set({
           theme: "system",
@@ -178,14 +194,16 @@ export const usePreferencesStore = create<PreferencesState>()(
           soundsEnabled: false,
           disableSwapPopups: false,
           calendarView: false,
+          textSize: "s",
         });
         applyTheme("system");
         applyAccentColor("default", DEFAULT_ACCENT_HEX);
+        applyTextSize("s");
       },
     }),
     {
       name: "queue_preferences_storage",
-      version: 2,
+      version: 3,
       migrate: (persistedState: unknown, version: number) => {
         const state = (persistedState || {}) as Partial<PreferencesState>;
         if (version < 1) {
@@ -194,17 +212,25 @@ export const usePreferencesStore = create<PreferencesState>()(
         if (version < 2) {
           state.calendarView = false;
         }
+        if (version < 3) {
+          state.textSize = state.textSize || "s";
+        }
         return state as PreferencesState;
       },
       onRehydrateStorage: () => (state) => {
         if (state) {
           applyTheme(state.theme);
           applyAccentColor(state.accentMode || "default", state.customColor || DEFAULT_ACCENT_HEX);
+          applyTextSize(state.textSize || "s");
         }
       },
     }
   )
 );
+
+export function applyTextSize(size: TextSize = "s") {
+  document.documentElement.style.fontSize = TEXT_SIZE_PX[size] ?? TEXT_SIZE_PX.s;
+}
 
 export function applyTheme(theme: ThemeMode) {
   const root = document.documentElement;

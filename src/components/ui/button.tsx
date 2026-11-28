@@ -40,9 +40,9 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     };
 
     const sizeClasses = {
-      default: "h-11 px-4 py-2.5 text-sm rounded-xl font-medium",
-      sm: "h-9 px-3 text-xs rounded-xl font-medium",
-      lg: "h-12 px-6 text-base rounded-2xl font-semibold",
+      default: "min-h-11 px-4 py-2.5 text-sm rounded-xl font-medium",
+      sm: "min-h-9 px-3 text-xs rounded-xl font-medium",
+      lg: "min-h-12 px-6 text-base rounded-2xl font-semibold",
       icon: "h-10 w-10 p-0 rounded-xl",
     };
 

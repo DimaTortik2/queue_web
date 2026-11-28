@@ -18,7 +18,7 @@ function Badge({ className, variant = "secondary", ...props }: BadgeProps) {
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[11px] tracking-tight select-none",
+        "inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-[0.6875rem] tracking-tight select-none max-w-full",
         variantClasses[variant],
         className
       )}

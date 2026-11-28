@@ -39,6 +39,8 @@ export function ProfileView() {
     toggleDisableSwapPopups,
     calendarView,
     toggleCalendarView,
+    textSize,
+    setTextSize,
   } = usePreferencesStore();
 
   const [isEditingName, setIsEditingName] = useState(false);
@@ -147,7 +149,7 @@ export function ProfileView() {
                 haptic.selection();
                 setTheme('system');
               }}
-              className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl text-xs font-semibold transition-all ${
+              className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl text-xs font-semibold transition-all min-w-0 ${
                 theme === 'system'
                   ? 'bg-foreground text-background shadow-sm'
                   : 'bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80'
@@ -157,7 +159,7 @@ export function ProfileView() {
                 size={20}
                 weight={theme === 'system' ? 'fill' : 'regular'}
               />
-              <span>Системная</span>
+              <span className="truncate max-w-full">Системная</span>
             </button>
 
             <button
@@ -165,14 +167,14 @@ export function ProfileView() {
                 haptic.selection();
                 setTheme('light');
               }}
-              className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl text-xs font-semibold transition-all ${
+              className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl text-xs font-semibold transition-all min-w-0 ${
                 theme === 'light'
                   ? 'bg-foreground text-background shadow-sm'
                   : 'bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80'
               }`}
             >
               <Sun size={20} weight={theme === 'light' ? 'fill' : 'regular'} />
-              <span>Светлая</span>
+              <span className="truncate max-w-full">Светлая</span>
             </button>
 
             <button
@@ -180,14 +182,14 @@ export function ProfileView() {
                 haptic.selection();
                 setTheme('dark');
               }}
-              className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl text-xs font-semibold transition-all ${
+              className={`flex flex-col items-center justify-center gap-2 p-3 rounded-xl text-xs font-semibold transition-all min-w-0 ${
                 theme === 'dark'
                   ? 'bg-foreground text-background shadow-sm'
                   : 'bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80'
               }`}
             >
               <Moon size={20} weight={theme === 'dark' ? 'fill' : 'regular'} />
-              <span>Темная</span>
+              <span className="truncate max-w-full">Темная</span>
             </button>
           </div>
         </div>
@@ -209,9 +211,60 @@ export function ProfileView() {
             className="tap-press flex min-h-12 w-full items-center gap-3 rounded-xl bg-secondary px-3.5 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-secondary/80"
           >
             <span aria-hidden="true" className="h-6 w-6 shrink-0 rounded-full border border-foreground/15 bg-primary" />
-            <span className="flex-1">{accentLabel}</span>
+            <span className="flex-1 truncate">{accentLabel}</span>
             <CaretRight aria-hidden="true" size={16} className="text-muted-foreground" />
           </button>
+        </div>
+
+        {/* Sub-block 3: Text Size Selection */}
+        <div className="flex flex-col gap-3">
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+            Размер текста
+          </span>
+
+          <div
+            role="radiogroup"
+            aria-label="Размер текста"
+            className="grid grid-cols-4 gap-2"
+          >
+            {(
+              [
+                { value: 'xs', label: 'XS', previewPx: '12px' },
+                { value: 's', label: 'S', previewPx: '14px' },
+                { value: 'm', label: 'M', previewPx: '16px' },
+                { value: 'l', label: 'L', previewPx: '18px' },
+              ] as const
+            ).map((opt) => {
+              const isSelected = textSize === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  onClick={() => {
+                    haptic.selection();
+                    sound.switch();
+                    setTextSize(opt.value);
+                  }}
+                  className={`flex flex-col items-center justify-center gap-1 py-2.5 px-2 rounded-xl text-xs font-semibold transition-all tap-press ${
+                    isSelected
+                      ? 'bg-foreground text-background shadow-sm'
+                      : 'bg-secondary text-muted-foreground hover:text-foreground hover:bg-secondary/80'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    style={{ fontSize: opt.previewPx }}
+                    className="leading-none font-bold h-5 flex items-center justify-center"
+                  >
+                    Аа
+                  </span>
+                  <span className="text-[0.6875rem] opacity-80">{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Sub-block 3: Haptics Toggle */}
@@ -222,7 +275,7 @@ export function ProfileView() {
               <span className="text-xs font-semibold text-foreground">
                 Виброотклик
               </span>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[0.6875rem] text-muted-foreground">
                 Тактильная отдача в интерфейсе
               </span>
             </div>
@@ -258,7 +311,7 @@ export function ProfileView() {
               <span className="text-xs font-semibold text-foreground">
                 Звуковые эффекты
               </span>
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-[0.6875rem] text-muted-foreground">
                 Звуки уведомлений и действий в приложении
               </span>
             </div>
@@ -268,7 +321,7 @@ export function ProfileView() {
               <button
                 type="button"
                 onClick={() => sound.turn()}
-                className="text-[11px] font-semibold text-primary px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 active:scale-95 transition-all"
+                className="text-[0.6875rem] font-semibold text-primary px-2 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 active:scale-95 transition-all"
                 title="Прослушать пример звука"
               >
                 Тест
@@ -311,7 +364,7 @@ export function ProfileView() {
               <span className="text-xs font-semibold text-foreground">
                 Отключить всплывающее окно обмена
               </span>
-              <span className="text-[11px] text-muted-foreground leading-snug">
+              <span className="text-[0.6875rem] text-muted-foreground leading-snug">
                 Предложения об обмене местами не будут всплывать, перекрывая экран, а будут просто ждать в соответствующей вкладке
               </span>
             </div>
@@ -348,7 +401,7 @@ export function ProfileView() {
               <span className="text-xs font-semibold text-foreground">
                 Вид календаря
               </span>
-              <span className="text-[11px] text-muted-foreground leading-snug">
+              <span className="text-[0.6875rem] text-muted-foreground leading-snug">
                 Список очередей отображается как календарь с точками на датах
               </span>
             </div>

@@ -277,25 +277,25 @@ export function RequestsView() {
                   key={r.id}
                   className="bg-card rounded-2xl p-5 flex flex-col gap-4"
                 >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                       {getQueueLabel(r.subject)}
                     </span>
-                    {renderStatusBadge(r.status)}
+                    <div className="shrink-0">{renderStatusBadge(r.status)}</div>
                   </div>
 
                   {/* Clear visual exchange preview */}
                   <div className="bg-secondary/40 rounded-2xl p-3.5 flex flex-col gap-2.5">
-                    <div className="grid grid-cols-[1fr,auto,1fr] items-center gap-3">
+                    <div className="grid grid-cols-[minmax(0,1fr),auto,minmax(0,1fr)] items-center gap-3">
                       {/* Requester current position */}
-                      <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-background/70">
-                        <span className="text-[11px] text-muted-foreground font-medium truncate max-w-full">
+                      <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-background/70 min-w-0">
+                        <span className="text-[0.6875rem] text-muted-foreground font-medium truncate max-w-full">
                           {r.from_name || `ID ${r.from_tg_id}`}
                         </span>
                         <span className="text-base font-bold text-foreground mt-0.5">
                           Место {r.from_position}
                         </span>
-                        <span className="text-[10px] text-muted-foreground/75 mt-0.5">
+                        <span className="text-[0.625rem] text-muted-foreground/75 mt-0.5">
                           Его текущее
                         </span>
                       </div>
@@ -306,20 +306,20 @@ export function RequestsView() {
                       </div>
 
                       {/* Target / My position */}
-                      <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-primary/10">
-                        <span className="text-[11px] text-primary font-bold">
+                      <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-primary/10 min-w-0">
+                        <span className="text-[0.6875rem] text-primary font-bold">
                           Вы
                         </span>
                         <span className="text-base font-bold text-primary mt-0.5">
                           Место {r.to_position}
                         </span>
-                        <span className="text-[10px] text-primary/75 mt-0.5">
+                        <span className="text-[0.625rem] text-primary/75 mt-0.5">
                           Куда хочет
                         </span>
                       </div>
                     </div>
 
-                    <p className="text-[11px] text-center text-muted-foreground leading-relaxed pt-0.5">
+                    <p className="text-[0.6875rem] text-center text-muted-foreground leading-relaxed pt-0.5">
                       В случае согласия вы перейдете на{' '}
                       <b>место {r.from_position}</b>, а{' '}
                       {r.from_name || 'участник'} займет ваше{' '}
@@ -405,24 +405,24 @@ export function RequestsView() {
                 key={r.id}
                 className="bg-card rounded-2xl p-5 flex flex-col gap-4"
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                     {getQueueLabel(r.subject)}
                   </span>
-                  {renderStatusBadge(r.status)}
+                  <div className="shrink-0">{renderStatusBadge(r.status)}</div>
                 </div>
 
                 {/* Clear visual exchange preview */}
                 <div className="bg-secondary/40 rounded-2xl p-3.5 flex flex-col gap-2.5">
-                  <div className="grid grid-cols-[1fr,auto,1fr] items-center gap-3">
-                    <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-primary/10">
-                      <span className="text-[11px] text-primary font-bold">
+                  <div className="grid grid-cols-[minmax(0,1fr),auto,minmax(0,1fr)] items-center gap-3">
+                    <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-primary/10 min-w-0">
+                      <span className="text-[0.6875rem] text-primary font-bold">
                         Вы
                       </span>
                       <span className="text-base font-bold text-primary mt-0.5">
                         Место {r.from_position}
                       </span>
-                      <span className="text-[10px] text-primary/75 mt-0.5">
+                      <span className="text-[0.625rem] text-primary/75 mt-0.5">
                         Ваше текущее
                       </span>
                     </div>
@@ -431,14 +431,14 @@ export function RequestsView() {
                       <ArrowsLeftRight size={20} weight="bold" />
                     </div>
 
-                    <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-background/70">
-                      <span className="text-[11px] text-muted-foreground font-medium truncate max-w-full">
+                    <div className="flex flex-col items-center text-center p-2.5 rounded-xl bg-background/70 min-w-0">
+                      <span className="text-[0.6875rem] text-muted-foreground font-medium truncate max-w-full">
                         {r.to_name || `ID ${r.to_tg_id}`}
                       </span>
                       <span className="text-base font-bold text-foreground mt-0.5">
                         Место {r.to_position}
                       </span>
-                      <span className="text-[10px] text-muted-foreground/75 mt-0.5">
+                      <span className="text-[0.625rem] text-muted-foreground/75 mt-0.5">
                         Куда хотите вы
                       </span>
                     </div>

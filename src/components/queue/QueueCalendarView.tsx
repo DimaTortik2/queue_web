@@ -193,6 +193,7 @@ export function QueueCalendarView({
           {Array.from({ length: daysInMonth }, (_, i) => {
             const date = calendarDay(year, monthIndex, i + 1);
             const isToday = date.toDateString() === today.toDateString();
+            const isPast = date < today;
             const dateQueues = queuesByDate.get(date.toDateString());
             const count = dateQueues?.length ?? 0;
             const hasQueues = count > 0;
@@ -204,6 +205,7 @@ export function QueueCalendarView({
                 day={i + 1}
                 date={date}
                 isToday={isToday}
+                isPast={isPast}
                 isSelected={isSelected}
                 queueCount={count}
                 hasQueues={hasQueues}
@@ -241,6 +243,7 @@ interface CalendarDayCellProps {
   day: number;
   date: Date;
   isToday: boolean;
+  isPast: boolean;
   isSelected: boolean;
   queueCount: number;
   hasQueues: boolean;
@@ -251,6 +254,7 @@ function CalendarDayCell({
   day,
   date,
   isToday,
+  isPast,
   isSelected,
   queueCount,
   hasQueues,
@@ -271,8 +275,14 @@ function CalendarDayCell({
         isSelected
           ? 'bg-primary text-primary-foreground focus-visible:bg-primary/70'
           : hasQueues
-          ? 'text-foreground hover:bg-secondary focus-visible:bg-secondary'
-          : 'text-foreground/50 cursor-default',
+          ? cn(
+              'hover:bg-secondary focus-visible:bg-secondary',
+              isPast ? 'text-foreground/45' : 'text-foreground',
+            )
+          : cn(
+              'cursor-default',
+              isPast ? 'text-foreground/30' : 'text-foreground/50',
+            ),
         isToday && !isSelected && 'bg-primary/15 text-accent-foreground',
       )}
     >
@@ -281,13 +291,16 @@ function CalendarDayCell({
         <span
           aria-hidden="true"
           className={cn(
-            'absolute top-0.5 right-0.5 flex min-w-[14px] h-[14px] items-center justify-center rounded-full text-[9px] font-bold leading-none px-0.5',
+            'absolute top-0 right-0 inline-flex h-4 items-center justify-center rounded-full text-[0.625rem] font-bold leading-[0] tabular-nums',
+            queueCount >= 10 ? 'min-w-4 px-1' : 'w-4',
             isSelected
               ? 'bg-primary-foreground text-primary'
+              : isPast
+              ? 'bg-muted-foreground/55 text-background'
               : 'bg-primary text-primary-foreground',
           )}
         >
-          {queueCount > 1 ? queueCount : '1'}
+          {queueCount}
         </span>
       )}
     </button>
@@ -369,12 +382,12 @@ function CalendarQueueCard({ queue, onOpen }: CalendarQueueCardProps) {
           />
         </div>
 
-        <div className="flex items-center justify-between text-xs text-muted-foreground font-medium gap-2">
+        <div className="flex flex-wrap items-center justify-between text-xs text-muted-foreground font-medium gap-x-2 gap-y-1">
           <span>
             Занято {queue.taken_positions} из {queue.total_positions} мест
           </span>
           {autoDeleteLabel && (
-            <span className="flex items-center gap-1 shrink-0 text-[11px] text-muted-foreground/65">
+            <span className="flex items-center gap-1 shrink-0 text-[0.6875rem] text-muted-foreground/65">
               <Trash size={12} weight="bold" />
               {autoDeleteLabel}
             </span>

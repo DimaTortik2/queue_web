@@ -71,7 +71,7 @@ export function QueueCard({
           </div>
         </div>
         {queueDateLabel && (
-          <time dateTime={queue.queue_date ?? undefined} className="col-span-2 flex items-center gap-1.5 whitespace-nowrap pl-8 text-[13px] font-medium text-foreground/80">
+          <time dateTime={queue.queue_date ?? undefined} className="col-span-2 flex items-center gap-1.5 whitespace-nowrap pl-8 text-[0.8125rem] font-medium text-foreground/80">
             <CalendarBlank size={15} className="shrink-0" />
             {queueDateLabel}
           </time>
@@ -87,12 +87,12 @@ export function QueueCard({
           />
         </div>
 
-        <div className="flex items-center justify-between text-xs text-muted-foreground font-medium gap-2">
+        <div className="flex flex-wrap items-center justify-between text-xs text-muted-foreground font-medium gap-x-2 gap-y-1">
           <span>
             Занято {queue.taken_positions} из {queue.total_positions} мест
           </span>
           {autoDeleteLabel && (
-            <span className="flex items-center gap-1 shrink-0 text-[11px] text-muted-foreground/65">
+            <span className="flex items-center gap-1 shrink-0 text-[0.6875rem] text-muted-foreground/65">
               <Trash size={12} weight="bold" />
               {autoDeleteLabel}
             </span>
