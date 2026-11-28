@@ -19,6 +19,7 @@ import { DashboardView } from "@/views/DashboardView";
 import { RequestsView } from "@/views/RequestsView";
 import { ProfileView } from "@/views/ProfileView";
 import { SwapRespondDrawer } from "@/components/queue/SwapRespondDrawer";
+import { SnowOverlay } from "@/components/ui/SnowOverlay";
 
 const REQUESTS_START_PARAM = "requests";
 
@@ -91,7 +92,7 @@ function AppContent() {
   const navigate = useNavigate();
   const { activeSwapProposal, setActiveSwapProposal, setPendingIncomingCount } = useNotificationStore();
   const { user, isLoading, error, initUser } = useUserStore();
-  const { disableSwapPopups } = usePreferencesStore();
+  const { disableSwapPopups, snowEnabled } = usePreferencesStore();
   const [startParam, setStartParam] = useState(getTelegramStartParam);
   const clearStartParam = useCallback(() => setStartParam(null), []);
   const opensRequests = startParam === REQUESTS_START_PARAM;
@@ -168,6 +169,8 @@ function AppContent() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <NavigationBar />
+
+      {snowEnabled && <SnowOverlay />}
 
       {/* Real-time incoming swap push drawer */}
       <SwapRespondDrawer

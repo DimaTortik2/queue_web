@@ -78,6 +78,7 @@ interface PreferencesState {
   soundsEnabled: boolean;
   disableSwapPopups: boolean;
   calendarView: boolean;
+  snowEnabled: boolean;
   textSize: TextSize;
   setTheme: (theme: ThemeMode) => void;
   setAccentMode: (mode: AccentMode) => void;
@@ -93,6 +94,8 @@ interface PreferencesState {
   setDisableSwapPopups: (disabled: boolean) => void;
   toggleCalendarView: () => void;
   setCalendarView: (enabled: boolean) => void;
+  toggleSnow: () => void;
+  setSnowEnabled: (enabled: boolean) => void;
   setTextSize: (size: TextSize) => void;
   resetPreferences: () => void;
 }
@@ -108,6 +111,7 @@ export const usePreferencesStore = create<PreferencesState>()(
       soundsEnabled: false,
       disableSwapPopups: false,
       calendarView: false,
+      snowEnabled: false,
       textSize: "s",
 
       setTheme: (theme: ThemeMode) => {
@@ -179,6 +183,14 @@ export const usePreferencesStore = create<PreferencesState>()(
         set({ calendarView });
       },
 
+      toggleSnow: () => {
+        set({ snowEnabled: !get().snowEnabled });
+      },
+
+      setSnowEnabled: (snowEnabled: boolean) => {
+        set({ snowEnabled });
+      },
+
       setTextSize: (textSize: TextSize) => {
         set({ textSize });
         applyTextSize(textSize);
@@ -194,6 +206,7 @@ export const usePreferencesStore = create<PreferencesState>()(
           soundsEnabled: false,
           disableSwapPopups: false,
           calendarView: false,
+          snowEnabled: false,
           textSize: "s",
         });
         applyTheme("system");
@@ -203,7 +216,7 @@ export const usePreferencesStore = create<PreferencesState>()(
     }),
     {
       name: "queue_preferences_storage",
-      version: 3,
+      version: 4,
       migrate: (persistedState: unknown, version: number) => {
         const state = (persistedState || {}) as Partial<PreferencesState>;
         if (version < 1) {
@@ -214,6 +227,9 @@ export const usePreferencesStore = create<PreferencesState>()(
         }
         if (version < 3) {
           state.textSize = state.textSize || "s";
+        }
+        if (version < 4) {
+          state.snowEnabled = state.snowEnabled ?? false;
         }
         return state as PreferencesState;
       },

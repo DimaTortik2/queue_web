@@ -12,6 +12,7 @@ import {
   SpeakerHigh,
   ArrowsLeftRight,
   CalendarBlank,
+  Snowflake,
 } from '@phosphor-icons/react';
 import { useUserStore } from '@/store/userStore';
 import {
@@ -39,6 +40,8 @@ export function ProfileView() {
     toggleDisableSwapPopups,
     calendarView,
     toggleCalendarView,
+    snowEnabled,
+    toggleSnow,
     textSize,
     setTextSize,
   } = usePreferencesStore();
@@ -425,6 +428,44 @@ export function ProfileView() {
                 calendarView
                   ? 'left-6 bg-primary-foreground'
                   : 'left-1 bg-foreground/70'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* Sub-block 7: Snow Toggle */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+            <Snowflake size={20} className="text-muted-foreground shrink-0 mt-0.5 sm:mt-0" />
+            <div className="flex flex-col min-w-0 flex-1">
+              <span className="text-xs font-semibold text-foreground">
+                Снег
+              </span>
+              <span className="text-[0.6875rem] text-muted-foreground leading-snug">
+                Снежинки на фоне
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={snowEnabled}
+            aria-label="Снег"
+            onClick={() => {
+              toggleSnow();
+              sound.switch();
+              if (!snowEnabled) haptic.success();
+              else haptic.selection();
+            }}
+            className={`w-12 h-7 rounded-full transition-colors relative tap-press active:scale-95 shrink-0 ${
+              snowEnabled ? 'bg-primary' : 'bg-secondary'
+            }`}
+          >
+            <div
+              className={`w-5 h-5 rounded-full transition-transform duration-150 absolute top-1 left-1 ${
+                snowEnabled
+                  ? 'translate-x-5 bg-primary-foreground'
+                  : 'translate-x-0 bg-foreground/70'
               }`}
             />
           </button>
