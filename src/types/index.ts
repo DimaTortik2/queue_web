@@ -46,6 +46,7 @@ export interface QueueUserInfo {
   target_position?: number | null;
   photo_url?: string | null;
   is_free: boolean;
+  self_check_color?: string | null;
   reserved_by_tg_id?: number | null;
   friend_reservation_id?: string | null;
 }

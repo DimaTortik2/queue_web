@@ -10,6 +10,7 @@ import {
   UserPlus,
   PencilSimple,
   ArrowRight,
+  Check,
 } from '@phosphor-icons/react';
 import {
   Drawer,
@@ -26,6 +27,7 @@ import { RetryBanner } from '@/components/ui/retry-banner';
 import { haptic } from '@/lib/telegram';
 import type { QueueShareDetails } from '@/lib/deepLink';
 import { useUserStore } from '@/store/userStore';
+import { DEFAULT_ACCENT_HEX, hexToHsl, normalizeAccentHex, usePreferencesStore } from '@/store/preferencesStore';
 import {
   useQueuesList,
   useQueueDetail,
@@ -33,6 +35,7 @@ import {
   useMyPosition,
   useJoinQueueMutation,
   useFriendReservationMutation,
+  useSetSelfCheckMutation,
   useLeaveQueueMutation,
   useMoveQueuePositionMutation,
   useCuratorDeleteQueueMutation,
@@ -49,6 +52,7 @@ import { EditQueueDetailsDrawer } from '@/components/queue/EditQueueDetailsDrawe
 import { QueueFriendPopover } from '@/components/queue/QueueFriendPopover';
 
 const headerActionClassName = 'h-8 w-8 shrink-0 rounded-xl p-0 text-muted-foreground hover:bg-transparent [@media(hover:hover)]:hover:text-foreground focus-visible:text-foreground';
+const SELF_DOUBLE_TAP_MS = 350;
 
 // ── Memoized Slot Button to avoid re-rendering all 30 on every state change ──
 interface SlotButtonProps {
@@ -59,6 +63,7 @@ interface SlotButtonProps {
   name: string | null;
   tgId: number | null;
   photoUrl: string | null;
+  checkColor: string | null;
   userName: string | undefined;
   selected: boolean;
   onLongPress?: (pos: number, anchor: HTMLButtonElement) => void;
@@ -73,6 +78,7 @@ const SlotButton = memo(function SlotButton({
   name,
   tgId,
   photoUrl,
+  checkColor,
   userName,
   selected,
   onLongPress,
@@ -106,6 +112,8 @@ const SlotButton = memo(function SlotButton({
   } else if (!isFree) {
     bgClass = 'bg-card text-foreground font-medium';
   }
+  const highlightClass = isHighlighted && isMe ? 'duration-300 animate-slot-me-highlight' : 'duration-100';
+  const tapClass = isMe ? 'touch-manipulation' : 'touch-pan-y active:scale-95';
 
   return (
     <button
@@ -137,19 +145,31 @@ const SlotButton = memo(function SlotButton({
         }
         onSlotClick(pos, isFree, tgId, name);
       }}
-      className={`flex flex-col items-center justify-between p-2 rounded-2xl h-[66px] active:scale-95 text-center select-none touch-pan-y [-webkit-touch-callout:none] transition-colors duration-100 ${bgClass} ${selected ? 'motion-safe:animate-[friend-slot-wiggle_1.7s_ease-in-out_infinite]' : ''}`}
+      className={`flex flex-col items-center justify-between p-2 rounded-2xl h-[66px] text-center select-none [-webkit-touch-callout:none] transition-colors ${tapClass} ${highlightClass} ${bgClass} ${selected ? 'motion-safe:animate-[friend-slot-wiggle_1.7s_ease-in-out_infinite]' : ''}`}
     >
       <span className="text-xs font-bold leading-none">
         {pos}
       </span>
 
       {!isFree ? (
-        <SlotAvatar
-          photoUrl={photoUrl}
-          name={isMe ? userName : name}
-          isMe={isMe}
-          className={isMe || selected ? '!bg-white/20 !text-white' : ''}
-        />
+        <div className="relative">
+          <SlotAvatar
+            photoUrl={photoUrl}
+            name={isMe ? userName : name}
+            isMe={isMe}
+            className={isMe || selected ? '!bg-white/20 !text-white' : ''}
+          />
+          {checkColor && (
+            <span
+              role="img"
+              aria-label="Галочка участника"
+              style={{ color: checkColor }}
+              className={`pointer-events-none absolute -bottom-0.5 -right-2 flex size-3.5 items-center justify-center rounded-full ${hexToHsl(checkColor).isLight ? 'bg-neutral-900' : 'bg-white'}`}
+            >
+              <Check size={10} weight="bold" aria-hidden="true" />
+            </span>
+          )}
+        </div>
       ) : (
         <div className="w-5 h-5 shrink-0" />
       )}
@@ -202,6 +222,7 @@ export function QueueSlotsModal({
   const [targetMovePosition, setTargetMovePosition] = useState<number | null>(null);
   const [isMoveDrawerOpen, setIsMoveDrawerOpen] = useState(false);
   const [friendMenu, setFriendMenu] = useState<FriendMenu | null>(null);
+  const lastSelfTap = useRef<{ position: number; at: number } | null>(null);
   const dismissFriendMenu = useCallback(() => setFriendMenu(null), []);
 
   useRoomSubscription(isOpen && subject ? subject : null);
@@ -287,6 +308,7 @@ export function QueueSlotsModal({
     }
     if (!isOpen) {
       hasLoadedInitialMeta.current = false;
+      lastSelfTap.current = null;
       setIsMoveDrawerOpen(false);
       setTargetMovePosition(null);
       pendingHighlightPosRef.current = null;
@@ -295,6 +317,7 @@ export function QueueSlotsModal({
   }, [isOpen, currentMeta, clearAllHighlights]);
 
   useEffect(() => {
+    lastSelfTap.current = null;
     pendingHighlightPosRef.current = null;
     clearAllHighlights();
   }, [subject, clearAllHighlights]);
@@ -314,7 +337,9 @@ export function QueueSlotsModal({
   }, [isOpen, subject, queuesData, currentMeta, onClose]);
 
   const joinMutation = useJoinQueueMutation();
+  const { mutate: joinQueue } = joinMutation;
   const friendMutation = useFriendReservationMutation();
+  const { mutate: setSelfCheck, isPending: isSelfCheckPending } = useSetSelfCheckMutation();
   const leaveMutation = useLeaveQueueMutation();
   const moveMutation = useMoveQueuePositionMutation();
   const deleteMutation = useCuratorDeleteQueueMutation();
@@ -389,6 +414,24 @@ export function QueueSlotsModal({
       slotUserId?: number | null,
       name?: string | null,
     ) => {
+      if (subject && slotPos === myPosition) {
+        const now = performance.now();
+        const previous = lastSelfTap.current;
+        if (previous?.position === slotPos && now - previous.at <= SELF_DOUBLE_TAP_MS) {
+          lastSelfTap.current = null;
+          if (!isSelfCheckPending) {
+            haptic.light();
+            const { accentMode, customColor } = usePreferencesStore.getState();
+            const color = accentMode === 'custom' ? normalizeAccentHex(customColor) ?? DEFAULT_ACCENT_HEX : DEFAULT_ACCENT_HEX;
+            setSelfCheck({ subject, color });
+          }
+        } else {
+          lastSelfTap.current = { position: slotPos, at: now };
+        }
+        return;
+      }
+
+      lastSelfTap.current = null;
       haptic.selection();
 
       // 1. Join free slot
@@ -412,25 +455,13 @@ export function QueueSlotsModal({
 
       // 2. Click on free slot while enrolled -> open Move confirmation drawer
       if (isFree && myPosition) {
-        if (myPosition === slotPos) {
-          haptic.light();
-          toast.info(`Это ваше место ${slotPos}`);
-          return;
-        }
         haptic.selection();
         setTargetMovePosition(slotPos);
         setIsMoveDrawerOpen(true);
         return;
       }
 
-      // 3. Click on own slot
-      if (!isFree && slotUserId && Number(slotUserId) === Number(user?.tg_id)) {
-        haptic.light();
-        toast.info(`Это ваше место ${slotPos}`);
-        return;
-      }
-
-      // 4. Creator kick
+      // 3. Creator kick
       if (isCreator && !isFree && slotUserId && Number(slotUserId) !== Number(user?.tg_id)) {
         setSelectedSlotForKick({
           pos: slotPos,
@@ -440,20 +471,20 @@ export function QueueSlotsModal({
         return;
       }
 
-      // 5. Swap request
+      // 4. Swap request
       if (!isFree && myPosition && slotUserId && Number(slotUserId) !== Number(user?.tg_id)) {
         onRequestSwap(slotPos, name || `Участник ${slotPos}`);
         return;
       }
 
-      // 6. Not enrolled
+      // 5. Not enrolled
       if (!isFree && !myPosition && !isCreator) {
         haptic.warning();
         toast.info('Займите свободное место, чтобы предлагать обмен');
         return;
       }
     },
-    [myPosition, user?.tg_id, subject, isCreator, joinQueue, onRequestSwap],
+    [myPosition, user?.tg_id, subject, isCreator, joinQueue, onRequestSwap, isSelfCheckPending, setSelfCheck],
   );
 
   const handleMoveConfirm = useCallback(() => {
@@ -572,6 +603,7 @@ export function QueueSlotsModal({
         isMe,
         name: isMe ? user?.name || existing?.name || null : existing?.name || null,
         tgId: isMe ? user?.tg_id || existing?.tg_id || null : existing?.tg_id || null,
+        checkColor: existing?.self_check_color ?? null,
         photoUrl: isMe
           ? user?.photo_url || existing?.photo_url || null
           : existing?.photo_url || null,
@@ -747,6 +779,7 @@ export function QueueSlotsModal({
                     name={slot.name}
                     tgId={slot.tgId}
                     photoUrl={slot.photoUrl}
+                    checkColor={slot.checkColor}
                     userName={user?.name}
                     selected={showFriendMenu && friendMenu?.position === slot.pos}
                     onLongPress={

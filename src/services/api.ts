@@ -186,6 +186,12 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
+  setSelfCheck: (subject: string, color: string) =>
+    request<{ status: string }>(`/queue/${encodeURIComponent(subject)}/self-check`, {
+      method: "PUT",
+      body: JSON.stringify({ color }),
+    }),
+
   reserveForFriend: (subject: string, data: FriendReservationDto) =>
     request<{ status: string }>(`/queue/${encodeURIComponent(subject)}/friend-reservation`, {
       method: "POST",

@@ -226,6 +226,16 @@ export function useJoinQueueMutation({ showToast = true } = {}) {
   });
 }
 
+export function useSetSelfCheckMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ subject, color }: { subject: string; color: string }) => api.setSelfCheck(subject, color),
+    onSuccess: (_, { subject }) => queryClient.invalidateQueries({ queryKey: queueKeys.detail(subject) }),
+    onError: (error: Error) => toast.error(error.message || "Не удалось поставить галочку"),
+  });
+}
+
 type FriendReservationMutation = { subject: string } & (
   | { action: "reserve"; data: FriendReservationDto }
   | { action: "cancel"; data: CancelFriendReservationDto }
