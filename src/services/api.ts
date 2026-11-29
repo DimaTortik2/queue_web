@@ -17,6 +17,8 @@ import {
   QueueMetaInfo,
   UpdateQueueDetailsDto,
   UserDto,
+  FriendReservationDto,
+  CancelFriendReservationDto,
   KickDto,
   AdvanceQueueDto,
   PauseQueueDto,
@@ -180,6 +182,18 @@ export const api = {
 
   joinQueue: (subject: string, data: UserDto) =>
     request<{ status: string }>(`/queue/${encodeURIComponent(subject)}/join`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  reserveForFriend: (subject: string, data: FriendReservationDto) =>
+    request<{ status: string }>(`/queue/${encodeURIComponent(subject)}/friend-reservation`, {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  cancelFriendReservation: (subject: string, data: CancelFriendReservationDto) =>
+    request<{ status: string }>(`/queue/${encodeURIComponent(subject)}/friend-reservation/cancel`, {
       method: "POST",
       body: JSON.stringify(data),
     }),

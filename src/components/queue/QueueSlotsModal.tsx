@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback, memo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, memo, type PointerEvent } from 'react';
 import { toast } from 'sonner';
 import { QueueMetaInfo, QueueUserInfo } from '@/types';
 import {
@@ -32,6 +32,7 @@ import {
   useIsTelegramAdmin,
   useMyPosition,
   useJoinQueueMutation,
+  useFriendReservationMutation,
   useLeaveQueueMutation,
   useMoveQueuePositionMutation,
   useCuratorDeleteQueueMutation,
@@ -45,6 +46,7 @@ import { formatAutoDeleteTime, formatQueueDate, parseMskIso } from '@/lib/dateUt
 import { GoogleCalendarTimeDrawer } from '@/components/queue/GoogleCalendarTimeDrawer';
 import { QueuePinButton } from '@/components/queue/QueuePinButton';
 import { EditQueueDetailsDrawer } from '@/components/queue/EditQueueDetailsDrawer';
+import { QueueFriendPopover } from '@/components/queue/QueueFriendPopover';
 
 const headerActionClassName = 'h-8 w-8 shrink-0 rounded-xl p-0 text-muted-foreground hover:bg-transparent [@media(hover:hover)]:hover:text-foreground focus-visible:text-foreground';
 
@@ -57,6 +59,8 @@ interface SlotButtonProps {
   tgId: number | null;
   photoUrl: string | null;
   userName: string | undefined;
+  selected: boolean;
+  onLongPress?: (pos: number, anchor: HTMLButtonElement) => void;
   onSlotClick: (pos: number, isFree: boolean, tgId: number | null, name: string | null) => void;
 }
 
@@ -68,10 +72,34 @@ const SlotButton = memo(function SlotButton({
   tgId,
   photoUrl,
   userName,
+  selected,
+  onLongPress,
   onSlotClick,
 }: SlotButtonProps) {
+  const timer = useRef<number>();
+  const start = useRef<{ x: number; y: number }>();
+  const suppressClick = useRef(false);
+  const stopPress = useCallback(() => {
+    window.clearTimeout(timer.current);
+    start.current = undefined;
+  }, []);
+  useEffect(() => stopPress, [stopPress, onLongPress]);
+
+  const startPress = (event: PointerEvent<HTMLButtonElement>) => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    stopPress();
+    suppressClick.current = false;
+    if (!onLongPress) return;
+    const anchor = event.currentTarget;
+    start.current = { x: event.clientX, y: event.clientY };
+    timer.current = window.setTimeout(() => {
+      suppressClick.current = true;
+      onLongPress(pos, anchor);
+    }, 450);
+  };
+
   let bgClass = 'bg-secondary text-muted-foreground';
-  if (isMe) {
+  if (isMe || selected) {
     bgClass = 'bg-primary text-primary-foreground font-semibold';
   } else if (!isFree) {
     bgClass = 'bg-card text-foreground font-medium';
@@ -79,8 +107,35 @@ const SlotButton = memo(function SlotButton({
 
   return (
     <button
-      onClick={() => onSlotClick(pos, isFree, tgId, name)}
-      className={`flex flex-col items-center justify-between p-2 rounded-2xl h-[66px] active:scale-95 text-center select-none transition-colors duration-100 ${bgClass}`}
+      type="button"
+      data-vaul-no-drag
+      aria-haspopup={onLongPress ? 'dialog' : undefined}
+      aria-expanded={onLongPress ? selected : undefined}
+      onPointerDown={startPress}
+      onPointerMove={(event) => {
+        const origin = start.current;
+        if (origin && Math.hypot(event.clientX - origin.x, event.clientY - origin.y) > 9) stopPress();
+      }}
+      onPointerUp={stopPress}
+      onPointerCancel={stopPress}
+      onPointerLeave={stopPress}
+      onContextMenu={(event) => {
+        if (onLongPress) event.preventDefault();
+      }}
+      onKeyDown={(event) => {
+        if (onLongPress && (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) {
+          event.preventDefault();
+          onLongPress(pos, event.currentTarget);
+        }
+      }}
+      onClick={(event) => {
+        if (event.detail > 0 && suppressClick.current) {
+          suppressClick.current = false;
+          return;
+        }
+        onSlotClick(pos, isFree, tgId, name);
+      }}
+      className={`flex flex-col items-center justify-between p-2 rounded-2xl h-[66px] active:scale-95 text-center select-none touch-pan-y [-webkit-touch-callout:none] transition-colors duration-100 ${bgClass} ${selected ? 'motion-safe:animate-[friend-slot-wiggle_1.7s_ease-in-out_infinite]' : ''}`}
     >
       <span className="text-xs font-bold leading-none">
         {pos}
@@ -91,7 +146,7 @@ const SlotButton = memo(function SlotButton({
           photoUrl={photoUrl}
           name={isMe ? userName : name}
           isMe={isMe}
-          className={isMe ? '!bg-white/20 !text-white' : ''}
+          className={isMe || selected ? '!bg-white/20 !text-white' : ''}
         />
       ) : (
         <div className="w-5 h-5 shrink-0" />
@@ -107,6 +162,13 @@ const SlotButton = memo(function SlotButton({
     </button>
   );
 });
+
+interface FriendMenu {
+  subject: string;
+  position: number;
+  anchor: HTMLButtonElement;
+  reservation?: { tgId: number; id: string };
+}
 
 interface QueueSlotsModalProps {
   subject: string | null;
@@ -137,6 +199,8 @@ export function QueueSlotsModal({
   const [isDirectSwapOpen, setIsDirectSwapOpen] = useState(false);
   const [targetMovePosition, setTargetMovePosition] = useState<number | null>(null);
   const [isMoveDrawerOpen, setIsMoveDrawerOpen] = useState(false);
+  const [friendMenu, setFriendMenu] = useState<FriendMenu | null>(null);
+  const dismissFriendMenu = useCallback(() => setFriendMenu(null), []);
 
   useRoomSubscription(isOpen && subject ? subject : null);
 
@@ -198,6 +262,7 @@ export function QueueSlotsModal({
   }, [isOpen, subject, queuesData, currentMeta, onClose]);
 
   const joinMutation = useJoinQueueMutation();
+  const friendMutation = useFriendReservationMutation();
   const leaveMutation = useLeaveQueueMutation();
   const moveMutation = useMoveQueuePositionMutation();
   const deleteMutation = useCuratorDeleteQueueMutation();
@@ -227,6 +292,38 @@ export function QueueSlotsModal({
     : (myPosData?.position ?? (foundQueue?.my_position ?? initialMeta?.my_position ?? null));
   const totalPositions =
     queueData?.total_positions || currentMeta?.total_positions || 30;
+
+  const friendQueue = queueData?.subject === subject ? queueData : undefined;
+  const activeFriend = user && friendQueue?.queue.find((slot) => slot.reserved_by_tg_id === user.tg_id);
+  const canReserve = Boolean(myPosition && friendQueue && !friendQueue.is_paused && !activeFriend);
+  const occupiedUserIds = useMemo(() => {
+    const ids = new Set<number>();
+    for (const slot of friendQueue?.queue ?? []) {
+      if (!slot.is_free && slot.tg_id) ids.add(slot.tg_id);
+    }
+    return ids;
+  }, [friendQueue]);
+
+  const openFriendMenu = useCallback((position: number, anchor: HTMLButtonElement) => {
+    if (!subject || friendMutation.isPending) return;
+    if (activeFriend?.position === position && activeFriend.tg_id && activeFriend.friend_reservation_id) {
+      haptic.light();
+      setFriendMenu({ subject, position, anchor, reservation: { tgId: activeFriend.tg_id, id: activeFriend.friend_reservation_id } });
+    } else if (canReserve && friendQueue?.queue.some((slot) => slot.position === position && slot.is_free)) {
+      haptic.light();
+      setFriendMenu({ subject, position, anchor });
+    }
+  }, [subject, activeFriend, canReserve, friendQueue, friendMutation.isPending]);
+
+  const friendMenuSlot = friendQueue?.queue.find((slot) => slot.position === friendMenu?.position);
+  const showFriendMenu = Boolean(isOpen && friendMenu && friendMenu.subject === subject && (
+    friendMenu.reservation
+      ? activeFriend?.friend_reservation_id === friendMenu.reservation.id && activeFriend.position === friendMenu.position
+      : canReserve && friendMenuSlot?.is_free
+  ));
+  useEffect(() => {
+    if (friendMenu && !showFriendMenu) dismissFriendMenu();
+  }, [friendMenu, showFriendMenu, dismissFriendMenu]);
 
   // First available free slot
   const firstFreeSlot = queueData?.queue?.find((s) => s.is_free)?.position || 1;
@@ -538,7 +635,7 @@ export function QueueSlotsModal({
           )}
 
           {/* Slots Container */}
-          <div className="flex flex-col gap-4 px-6 py-2 max-h-[50vh] min-h-[260px] overflow-y-auto no-scrollbar">
+          <div onScroll={dismissFriendMenu} className="flex flex-col gap-4 px-6 py-2 max-h-[50vh] min-h-[260px] overflow-y-auto no-scrollbar">
             {isErrorQueue ? (
               <RetryBanner
                 message="Ошибка загрузки слотов"
@@ -556,12 +653,40 @@ export function QueueSlotsModal({
                     tgId={slot.tgId}
                     photoUrl={slot.photoUrl}
                     userName={user?.name}
+                    selected={showFriendMenu && friendMenu?.position === slot.pos}
+                    onLongPress={
+                      (slot.isFree && canReserve) || (activeFriend?.position === slot.pos && activeFriend.friend_reservation_id)
+                        ? openFriendMenu : undefined
+                    }
                     onSlotClick={handleSlotClick}
                   />
                 ))}
               </div>
             )}
           </div>
+
+          {showFriendMenu && friendMenu && user && (
+            <QueueFriendPopover
+              anchor={friendMenu.anchor}
+              position={friendMenu.position}
+              mode={friendMenu.reservation ? 'cancel' : 'reserve'}
+              currentUserId={user.tg_id}
+              occupiedUserIds={occupiedUserIds}
+              pending={friendMutation.isPending}
+              onDismiss={dismissFriendMenu}
+              onSelect={(tgId) => friendMutation.mutate({
+                action: 'reserve', subject: friendMenu.subject,
+                data: { target_tg_id: tgId, position: friendMenu.position },
+              }, { onSuccess: dismissFriendMenu })}
+              onRemove={() => {
+                const reservation = friendMenu.reservation;
+                if (reservation) friendMutation.mutate({
+                  action: 'cancel', subject: friendMenu.subject,
+                  data: { target_tg_id: reservation.tgId, position: friendMenu.position, reservation_id: reservation.id },
+                }, { onSuccess: dismissFriendMenu });
+              }}
+            />
+          )}
 
           <DrawerFooter className="px-6 pt-5 pb-12 mb-3 flex flex-col gap-3">
             {/* Creator actions */}

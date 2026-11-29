@@ -5,6 +5,8 @@ import { getTelegramInitData, haptic } from "@/lib/telegram";
 import { sound } from "@/lib/sound";
 import {
   UserDto,
+  FriendReservationDto,
+  CancelFriendReservationDto,
   QueueCreateDto,
   UpdateQueueDetailsDto,
   KickDto,
@@ -221,6 +223,31 @@ export function useJoinQueueMutation({ showToast = true } = {}) {
         toast.error(err.message || "Не удалось занять место", { id: "queue_action_err" });
       }
     },
+  });
+}
+
+type FriendReservationMutation = { subject: string } & (
+  | { action: "reserve"; data: FriendReservationDto }
+  | { action: "cancel"; data: CancelFriendReservationDto }
+);
+
+export function useFriendReservationMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ subject, ...request }: FriendReservationMutation) =>
+      request.action === "reserve"
+        ? api.reserveForFriend(subject, request.data)
+        : api.cancelFriendReservation(subject, request.data),
+    onSuccess: (_, { action, data }) => {
+      haptic.success();
+      toast.success(action === "reserve" ? `Место #${data.position} занято для друга` : "Запись друга отменена");
+    },
+    onError: (error: Error) => {
+      haptic.error();
+      toast.error(error.message);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queueKeys.all }),
   });
 }
 

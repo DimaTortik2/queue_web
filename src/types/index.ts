@@ -46,6 +46,17 @@ export interface QueueUserInfo {
   target_position?: number | null;
   photo_url?: string | null;
   is_free: boolean;
+  reserved_by_tg_id?: number | null;
+  friend_reservation_id?: string | null;
+}
+
+export interface FriendReservationDto {
+  target_tg_id: number;
+  position: number;
+}
+
+export interface CancelFriendReservationDto extends FriendReservationDto {
+  reservation_id: string;
 }
 
 export interface QueueResponse {

@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+@keyframes friend-slot-wiggle {
+  0%, 32%, 100% { transform: rotate(0); }
+  8%, 24% { transform: rotate(-0.9deg); }
+  16% { transform: rotate(0.9deg); }
+}
+
 @layer base {
   :root {
     --background: 220 14% 96%;        /* #f3f4f6 light slate-gray */
