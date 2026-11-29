@@ -186,7 +186,7 @@ export const api = {
       body: JSON.stringify(data),
     }),
 
-  setSelfCheck: (subject: string, color: string) =>
+  setSelfCheck: (subject: string, color: string | null) =>
     request<{ status: string }>(`/queue/${encodeURIComponent(subject)}/self-check`, {
       method: "PUT",
       body: JSON.stringify({ color }),

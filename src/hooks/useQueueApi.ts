@@ -230,9 +230,9 @@ export function useSetSelfCheckMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ subject, color }: { subject: string; color: string }) => api.setSelfCheck(subject, color),
+    mutationFn: ({ subject, color }: { subject: string; color: string | null }) => api.setSelfCheck(subject, color),
     onSuccess: (_, { subject }) => queryClient.invalidateQueries({ queryKey: queueKeys.detail(subject) }),
-    onError: (error: Error) => toast.error(error.message || "Не удалось поставить галочку"),
+    onError: (error: Error) => toast.error(error.message || "Не удалось изменить галочку"),
   });
 }
 

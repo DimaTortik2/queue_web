@@ -226,7 +226,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       }
 
       if (msg.event === "queue_deleted") {
-        toast.info("Очередь была удалена создателем", { id: "queue_deleted" });
+        toast.info("Очередь удалена", { id: "queue_deleted" });
         queryClient.invalidateQueries({ queryKey: queueKeys.lists() });
       } else if (msg.event === "queue_cleared") {
         toast.info("Очередь была очищена создателем", { id: "queue_cleared" });

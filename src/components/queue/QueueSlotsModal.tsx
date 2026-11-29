@@ -216,7 +216,7 @@ export function QueueSlotsModal({
     name: string;
   } | null>(null);
 
-  const [isDeleteDrawerOpen, setIsDeleteDrawerOpen] = useState(false);
+  const [deleteQueueSubject, setDeleteQueueSubject] = useState<string | null>(null);
   const [deleteInputText, setDeleteInputText] = useState('');
   const [isDirectSwapOpen, setIsDirectSwapOpen] = useState(false);
   const [targetMovePosition, setTargetMovePosition] = useState<number | null>(null);
@@ -306,15 +306,20 @@ export function QueueSlotsModal({
     if (isOpen && currentMeta) {
       hasLoadedInitialMeta.current = true;
     }
+  }, [isOpen, currentMeta]);
+
+  useEffect(() => {
     if (!isOpen) {
       hasLoadedInitialMeta.current = false;
       lastSelfTap.current = null;
+      setDeleteQueueSubject(null);
+      setDeleteInputText('');
       setIsMoveDrawerOpen(false);
       setTargetMovePosition(null);
       pendingHighlightPosRef.current = null;
       clearAllHighlights();
     }
-  }, [isOpen, currentMeta, clearAllHighlights]);
+  }, [isOpen, clearAllHighlights]);
 
   useEffect(() => {
     lastSelfTap.current = null;
@@ -328,10 +333,9 @@ export function QueueSlotsModal({
       subject &&
       hasLoadedInitialMeta.current &&
       queuesData?.queues &&
-      queuesData.queues.length > 0 &&
       !currentMeta
     ) {
-      toast.info('Очередь была удалена');
+      toast.info('Очередь удалена', { id: 'queue_deleted' });
       onClose();
     }
   }, [isOpen, subject, queuesData, currentMeta, onClose]);
@@ -355,7 +359,8 @@ export function QueueSlotsModal({
     ? currentMeta?.created_by_tg_id === user.tg_id
     : false;
   const isAdmin = useIsTelegramAdmin(isOpen && !isCreator ? user?.tg_id : undefined);
-  const canEditDetails = isCreator || (isAdmin && Boolean(currentMeta || queueDetails));
+  const canManageQueue = isCreator || (isAdmin && Boolean(currentMeta || queueDetails));
+  const isDeleteDrawerOpen = isOpen && canManageQueue && subject !== null && deleteQueueSubject === subject;
 
   const mySlotInQueue = useMemo(() => {
     if (!queueDetails?.queue || !user?.tg_id) return null;
@@ -419,11 +424,11 @@ export function QueueSlotsModal({
         const previous = lastSelfTap.current;
         if (previous?.position === slotPos && now - previous.at <= SELF_DOUBLE_TAP_MS) {
           lastSelfTap.current = null;
-          if (!isSelfCheckPending) {
+          if (!isSelfCheckPending && mySlotInQueue) {
             haptic.light();
             const { accentMode, customColor } = usePreferencesStore.getState();
             const color = accentMode === 'custom' ? normalizeAccentHex(customColor) ?? DEFAULT_ACCENT_HEX : DEFAULT_ACCENT_HEX;
-            setSelfCheck({ subject, color });
+            setSelfCheck({ subject, color: mySlotInQueue.self_check_color ? null : color });
           }
         } else {
           lastSelfTap.current = { position: slotPos, at: now };
@@ -484,7 +489,7 @@ export function QueueSlotsModal({
         return;
       }
     },
-    [myPosition, user?.tg_id, subject, isCreator, joinQueue, onRequestSwap, isSelfCheckPending, setSelfCheck],
+    [myPosition, user?.tg_id, subject, isCreator, joinQueue, onRequestSwap, isSelfCheckPending, mySlotInQueue, setSelfCheck],
   );
 
   const handleMoveConfirm = useCallback(() => {
@@ -540,18 +545,18 @@ export function QueueSlotsModal({
   }, [subject, user?.tg_id, myPosition, leaveMutation]);
 
   const handleDeleteConfirm = useCallback(() => {
-    if (!subject || !user?.tg_id) return;
+    if (!isDeleteDrawerOpen || !subject || !user?.tg_id || deleteInputText.trim().toLowerCase() !== 'удалить') return;
     deleteMutation.mutate(
       { subject, curatorTgId: user.tg_id },
       {
         onSuccess: () => {
-          setIsDeleteDrawerOpen(false);
+          setDeleteQueueSubject(null);
           setDeleteInputText('');
           onClose();
         },
       },
     );
-  }, [subject, user?.tg_id, deleteMutation, onClose]);
+  }, [isDeleteDrawerOpen, subject, user?.tg_id, deleteInputText, deleteMutation, onClose]);
 
   const handleKickConfirm = useCallback(() => {
     if (!subject || !user?.tg_id || !selectedSlotForKick) return;
@@ -665,7 +670,7 @@ export function QueueSlotsModal({
                 <span className="text-sm font-medium text-muted-foreground truncate">
                   {queueType}
                 </span>
-                {canEditDetails && (
+                {canManageQueue && (
                   <Button
                     type="button"
                     size="sm"
@@ -817,31 +822,35 @@ export function QueueSlotsModal({
           )}
 
           <DrawerFooter className="px-6 pt-5 pb-12 mb-3 flex flex-col gap-3">
-            {/* Creator actions */}
-            {isCreator && (
-              <div className="grid grid-cols-2 gap-2 w-full">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="rounded-2xl h-11 text-xs font-semibold gap-1.5"
-                  onClick={() => setIsDirectSwapOpen(true)}
-                  disabled={
-                    (queueData?.taken_positions ?? currentMeta?.taken_positions ?? 0) < 2
-                  }
-                  disabledReason={
-                    (queueData?.taken_positions ?? currentMeta?.taken_positions ?? 0) < 2
-                      ? 'Нужно минимум 2 участника для прямого обмена'
-                      : undefined
-                  }
-                >
-                  <ArrowsLeftRight size={16} weight="bold" />
-                  Обмен мест
-                </Button>
+            {canManageQueue && (
+              <div className={`grid gap-2 w-full ${isCreator ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                {isCreator && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="rounded-2xl h-11 text-xs font-semibold gap-1.5"
+                    onClick={() => setIsDirectSwapOpen(true)}
+                    disabled={
+                      (queueData?.taken_positions ?? currentMeta?.taken_positions ?? 0) < 2
+                    }
+                    disabledReason={
+                      (queueData?.taken_positions ?? currentMeta?.taken_positions ?? 0) < 2
+                        ? 'Нужно минимум 2 участника для прямого обмена'
+                        : undefined
+                    }
+                  >
+                    <ArrowsLeftRight size={16} weight="bold" />
+                    Обмен мест
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   variant="destructive"
                   className="rounded-2xl h-11 text-xs font-semibold gap-1.5"
-                  onClick={() => setIsDeleteDrawerOpen(true)}
+                  onClick={() => {
+                    setDeleteInputText('');
+                    setDeleteQueueSubject(subject);
+                  }}
                   disabled={deleteMutation.isPending}
                 >
                   <Trash size={16} weight="bold" />
@@ -925,7 +934,7 @@ export function QueueSlotsModal({
               />
             )}
           </DrawerFooter>
-          {isOpen && canEditDetails && isDetailsDrawerOpen && subject && (
+          {isOpen && canManageQueue && isDetailsDrawerOpen && subject && (
             <EditQueueDetailsDrawer
               key={subject}
               subject={subject}
@@ -943,7 +952,7 @@ export function QueueSlotsModal({
           open={isDeleteDrawerOpen}
           onOpenChange={(open) => {
             if (!open) {
-              setIsDeleteDrawerOpen(false);
+              setDeleteQueueSubject(null);
               setDeleteInputText('');
             }
           }}
