@@ -113,15 +113,17 @@ export function QueueFriendPopover({
 
   const users = new Map(data?.pages.flatMap((page) => page.users).map((user) => [user.tg_id, user]));
   users.delete(currentUserId);
+  const availableUsers = Array.from(users.values()).filter((user) => !occupiedUserIds.has(user.tg_id));
   const label = mode === 'reserve' ? `Занять место #${position} для друга` : `Действия для места #${position}`;
 
   return (
     <div
       ref={layer}
-      className="absolute inset-0 z-20"
+      className="absolute inset-0 z-20 select-none [-webkit-touch-callout:none]"
       data-vaul-no-drag
       onPointerDown={(event) => { pressedBackdrop.current = event.target === event.currentTarget; }}
       onPointerCancel={() => { pressedBackdrop.current = false; }}
+      onContextMenu={(event) => event.preventDefault()}
       onClick={(event) => {
         if (pressedBackdrop.current && event.target === event.currentTarget) onDismiss();
         pressedBackdrop.current = false;
@@ -147,27 +149,23 @@ export function QueueFriendPopover({
             {isError && !data && (
               <button type="button" className={rowClassName} onClick={() => void refetch()}>Повторить загрузку</button>
             )}
-            {data && users.size === 0 && !hasNextPage && (
-              <p className="px-2.5 py-2 text-xs text-muted-foreground">Список пользователей пуст</p>
+            {data && availableUsers.length === 0 && !hasNextPage && (
+              <p className="px-2.5 py-2 text-xs text-muted-foreground">
+                {users.size > 0 ? 'Все уже в очереди' : 'Список пользователей пуст'}
+              </p>
             )}
-            {Array.from(users.values(), (user) => {
-              const occupied = occupiedUserIds.has(user.tg_id);
-              return (
-                <button
-                  key={user.tg_id}
-                  type="button"
-                  className={rowClassName}
-                  disabled={occupied || pending}
-                  onClick={() => onSelect(user.tg_id)}
-                >
-                  <SlotAvatar photoUrl={user.photo_url} name={user.name} size={24} />
-                  <span className="min-w-0">
-                    <span className="block truncate">{user.name}</span>
-                    {occupied && <span className="block text-[10px] text-muted-foreground">Уже в очереди</span>}
-                  </span>
-                </button>
-              );
-            })}
+            {availableUsers.map((user) => (
+              <button
+                key={user.tg_id}
+                type="button"
+                className={rowClassName}
+                disabled={pending}
+                onClick={() => onSelect(user.tg_id)}
+              >
+                <SlotAvatar photoUrl={user.photo_url} name={user.name} size={24} />
+                <span className="min-w-0 truncate">{user.name}</span>
+              </button>
+            ))}
             {hasNextPage && (
               <button
                 ref={moreButton}

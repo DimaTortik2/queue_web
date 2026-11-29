@@ -25,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { RetryBanner } from '@/components/ui/retry-banner';
 import { haptic } from '@/lib/telegram';
+import { triggerActionSprite } from '@/lib/actionSprites';
 import type { QueueShareDetails } from '@/lib/deepLink';
 import { useUserStore } from '@/store/userStore';
 import { DEFAULT_ACCENT_HEX, hexToHsl, normalizeAccentHex, usePreferencesStore } from '@/store/preferencesStore';
@@ -52,7 +53,7 @@ import { EditQueueDetailsDrawer } from '@/components/queue/EditQueueDetailsDrawe
 import { QueueFriendPopover } from '@/components/queue/QueueFriendPopover';
 
 const headerActionClassName = 'h-8 w-8 shrink-0 rounded-xl p-0 text-muted-foreground hover:bg-transparent [@media(hover:hover)]:hover:text-foreground focus-visible:text-foreground';
-const SELF_DOUBLE_TAP_MS = 350;
+const SELF_DOUBLE_TAP_MS = 450;
 
 // ── Memoized Slot Button to avoid re-rendering all 30 on every state change ──
 interface SlotButtonProps {
@@ -64,6 +65,7 @@ interface SlotButtonProps {
   tgId: number | null;
   photoUrl: string | null;
   checkColor: string | null;
+  canAnimateCheck: boolean;
   userName: string | undefined;
   selected: boolean;
   onLongPress?: (pos: number, anchor: HTMLButtonElement) => void;
@@ -79,6 +81,7 @@ const SlotButton = memo(function SlotButton({
   tgId,
   photoUrl,
   checkColor,
+  canAnimateCheck,
   userName,
   selected,
   onLongPress,
@@ -87,6 +90,49 @@ const SlotButton = memo(function SlotButton({
   const timer = useRef<number>();
   const start = useRef<{ x: number; y: number }>();
   const suppressClick = useRef(false);
+  const checkRef = useRef<HTMLSpanElement>(null);
+  const prevCheckColorRef = useRef<string | null>(checkColor);
+  const exitTimerRef = useRef<number>();
+  const [checkAnim, setCheckAnim] = useState<'idle' | 'enter' | 'exit'>('idle');
+  const [renderedCheckColor, setRenderedCheckColor] = useState<string | null>(checkColor);
+
+  useEffect(() => {
+    return () => window.clearTimeout(exitTimerRef.current);
+  }, []);
+
+  useEffect(() => {
+    const prevColor = prevCheckColorRef.current;
+    prevCheckColorRef.current = checkColor;
+    window.clearTimeout(exitTimerRef.current);
+
+    if (checkColor) {
+      setRenderedCheckColor(checkColor);
+      if (canAnimateCheck && !prevColor) {
+        setCheckAnim('enter');
+        if (isMe && checkRef.current) {
+          triggerActionSprite('self-check', checkRef.current, { color: checkColor });
+        }
+      } else {
+        setCheckAnim('idle');
+      }
+      return;
+    }
+
+    if (canAnimateCheck && prevColor) {
+      setRenderedCheckColor(prevColor);
+      setCheckAnim('exit');
+      if (isMe && checkRef.current) {
+        triggerActionSprite('self-uncheck', checkRef.current, { color: prevColor });
+      }
+      exitTimerRef.current = window.setTimeout(() => {
+        setRenderedCheckColor(null);
+        setCheckAnim('idle');
+      }, 240);
+    } else {
+      setRenderedCheckColor(null);
+      setCheckAnim('idle');
+    }
+  }, [checkColor, canAnimateCheck, isMe]);
   const stopPress = useCallback(() => {
     window.clearTimeout(timer.current);
     start.current = undefined;
@@ -130,7 +176,7 @@ const SlotButton = memo(function SlotButton({
       onPointerCancel={stopPress}
       onPointerLeave={stopPress}
       onContextMenu={(event) => {
-        if (onLongPress) event.preventDefault();
+        event.preventDefault();
       }}
       onKeyDown={(event) => {
         if (onLongPress && (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10'))) {
@@ -145,7 +191,7 @@ const SlotButton = memo(function SlotButton({
         }
         onSlotClick(pos, isFree, tgId, name);
       }}
-      className={`flex flex-col items-center justify-between p-2 rounded-2xl h-[66px] text-center select-none [-webkit-touch-callout:none] transition-colors ${tapClass} ${highlightClass} ${bgClass} ${selected ? 'motion-safe:animate-[friend-slot-wiggle_1.7s_ease-in-out_infinite]' : ''}`}
+      className={`flex flex-col items-center justify-between p-2 rounded-2xl h-[66px] text-center select-none [-webkit-touch-callout:none] transition-colors ${tapClass} ${highlightClass} ${bgClass} ${selected ? 'motion-safe:animate-[friend-slot-wiggle_0.95s_ease-in-out_infinite]' : ''}`}
     >
       <span className="text-xs font-bold leading-none">
         {pos}
@@ -159,14 +205,20 @@ const SlotButton = memo(function SlotButton({
             isMe={isMe}
             className={isMe || selected ? '!bg-white/20 !text-white' : ''}
           />
-          {checkColor && (
+          {renderedCheckColor && (
             <span
+              ref={checkRef}
               role="img"
               aria-label="Галочка участника"
-              style={{ color: checkColor }}
-              className={`pointer-events-none absolute -bottom-0.5 -right-2 flex size-3.5 items-center justify-center rounded-full ${hexToHsl(checkColor).isLight ? 'bg-neutral-900' : 'bg-white'}`}
+              style={{ color: renderedCheckColor }}
+              className={`pointer-events-none absolute -bottom-0.5 -right-2 flex size-3.5 items-center justify-center rounded-full ${hexToHsl(renderedCheckColor).isLight ? 'bg-neutral-900' : 'bg-white'} ${checkAnim === 'enter' ? 'animate-self-check-pop' : checkAnim === 'exit' ? 'animate-self-check-pop-out' : ''}`}
             >
-              <Check size={10} weight="bold" aria-hidden="true" />
+              <Check
+                size={10}
+                weight="bold"
+                aria-hidden="true"
+                className={checkAnim === 'enter' ? 'animate-self-check-icon' : undefined}
+              />
             </span>
           )}
         </div>
@@ -352,8 +404,20 @@ export function QueueSlotsModal({
 
   const [isAutoDeleteDrawerOpen, setIsAutoDeleteDrawerOpen] = useState(false);
   const [isDetailsDrawerOpen, setIsDetailsDrawerOpen] = useState(false);
+  const [settledSubject, setSettledSubject] = useState<string | null>(null);
 
   const queueDetails = queueData?.subject === subject ? queueData : undefined;
+  const canAnimateCheck = Boolean(isOpen && subject && queueDetails && settledSubject === subject);
+
+  useEffect(() => {
+    if (!isOpen || !subject) {
+      setSettledSubject(null);
+      return;
+    }
+    if (queueDetails && settledSubject !== subject) {
+      setSettledSubject(subject);
+    }
+  }, [isOpen, subject, queueDetails, settledSubject]);
 
   const isCreator = user?.tg_id
     ? currentMeta?.created_by_tg_id === user.tg_id
@@ -637,7 +701,15 @@ export function QueueSlotsModal({
           onClose();
         }
       }}>
-        <DrawerContent className="max-w-lg mx-auto rounded-t-3xl border-0 p-0 overflow-hidden w-full">
+        <DrawerContent
+          className="max-w-lg mx-auto rounded-t-3xl border-0 p-0 overflow-hidden w-full select-none [-webkit-touch-callout:none]"
+          onContextMenu={(event) => {
+            const target = event.target as HTMLElement | null;
+            if (!target?.closest('input, textarea, [contenteditable="true"]')) {
+              event.preventDefault();
+            }
+          }}
+        >
           <DrawerHeader className="px-6 pt-6 pb-2 w-full min-w-0 max-w-full overflow-hidden !flex !flex-col">
             <div className="flex items-center justify-between gap-3 w-full min-w-0">
               <DrawerTitle className="text-xl font-bold tracking-tight text-foreground truncate text-left flex-1 min-w-0">
@@ -785,6 +857,7 @@ export function QueueSlotsModal({
                     tgId={slot.tgId}
                     photoUrl={slot.photoUrl}
                     checkColor={slot.checkColor}
+                    canAnimateCheck={canAnimateCheck}
                     userName={user?.name}
                     selected={showFriendMenu && friendMenu?.position === slot.pos}
                     onLongPress={

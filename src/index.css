@@ -3,9 +3,11 @@
 @tailwind utilities;
 
 @keyframes friend-slot-wiggle {
-  0%, 32%, 100% { transform: rotate(0); }
-  8%, 24% { transform: rotate(-0.9deg); }
-  16% { transform: rotate(0.9deg); }
+  0%, 100% { transform: rotate(0deg) scale(1.02); }
+  18% { transform: rotate(-2.2deg) scale(1.02); }
+  36% { transform: rotate(2.2deg) scale(1.02); }
+  54% { transform: rotate(-1.8deg) scale(1.02); }
+  72% { transform: rotate(1.5deg) scale(1.02); }
 }
 
 @layer base {
@@ -85,6 +87,15 @@
     min-height: 100dvh;
     user-select: none;
     -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    user-select: text;
+    -webkit-user-select: text;
+    -webkit-touch-callout: default;
   }
 
   /* Completely eliminate any layout shift / jumps from Radix Dialog, react-remove-scroll or Vaul */
@@ -237,8 +248,67 @@
   will-change: transform;
 }
 
+@keyframes self-check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.24);
+  }
+  80% {
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes self-check-icon {
+  0% {
+    opacity: 0;
+    transform: scale(0.35) rotate(-18deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.15) rotate(4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes self-check-pop-out {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.25) rotate(12deg);
+  }
+}
+
+.animate-self-check-pop {
+  animation: self-check-pop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-self-check-pop-out {
+  animation: self-check-pop-out 0.24s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.animate-self-check-icon {
+  animation: self-check-icon 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.08s backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-slot-me-highlight {
+  .animate-slot-me-highlight,
+  .animate-self-check-pop,
+  .animate-self-check-pop-out,
+  .animate-self-check-icon {
     animation: none;
   }
 }

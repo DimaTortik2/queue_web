@@ -1,9 +1,10 @@
-export type ActionSpriteKind = "pin";
+export type ActionSpriteKind = "pin" | "self-check" | "self-uncheck";
 
 export interface ActionSpriteEvent {
   kind: ActionSpriteKind;
   x: number;
   y: number;
+  color?: string;
 }
 
 type Listener = (event: ActionSpriteEvent) => void;
@@ -19,7 +20,8 @@ export function subscribeActionSprites(listener: Listener): () => void {
 
 export function triggerActionSprite(
   kind: ActionSpriteKind,
-  target?: HTMLElement | { x: number; y: number } | null
+  target?: HTMLElement | { x: number; y: number } | null,
+  options?: { color?: string }
 ) {
   if (typeof window === "undefined" || document.hidden) return;
   if (listeners.size === 0 || !target) return;
@@ -37,6 +39,6 @@ export function triggerActionSprite(
     y = target.y;
   }
 
-  const event: ActionSpriteEvent = { kind, x, y };
+  const event: ActionSpriteEvent = { kind, x, y, color: options?.color };
   listeners.forEach((listener) => listener(event));
 }
