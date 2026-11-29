@@ -3,6 +3,14 @@ import { persist } from "zustand/middleware";
 
 export type ThemeMode = "system" | "light" | "dark";
 export type AccentMode = "default" | "custom";
+export type TextSize = "xs" | "s" | "m" | "l";
+
+const TEXT_SIZE_PX: Record<TextSize, string> = {
+  xs: "14.5px",
+  s: "16px",
+  m: "17.5px",
+  l: "19px",
+};
 
 export const DEFAULT_ACCENT_HEX = "#7c3aed";
 
@@ -69,6 +77,11 @@ interface PreferencesState {
   hapticsEnabled: boolean;
   soundsEnabled: boolean;
   disableSwapPopups: boolean;
+  calendarView: boolean;
+  snowEnabled: boolean;
+  hideSearch: boolean;
+  hideFilters: boolean;
+  textSize: TextSize;
   setTheme: (theme: ThemeMode) => void;
   setAccentMode: (mode: AccentMode) => void;
   setCustomColor: (hex: string) => void;
@@ -81,6 +94,15 @@ interface PreferencesState {
   setSoundsEnabled: (enabled: boolean) => void;
   toggleDisableSwapPopups: () => void;
   setDisableSwapPopups: (disabled: boolean) => void;
+  toggleCalendarView: () => void;
+  setCalendarView: (enabled: boolean) => void;
+  toggleSnow: () => void;
+  setSnowEnabled: (enabled: boolean) => void;
+  toggleHideSearch: () => void;
+  setHideSearch: (hidden: boolean) => void;
+  toggleHideFilters: () => void;
+  setHideFilters: (hidden: boolean) => void;
+  setTextSize: (size: TextSize) => void;
   resetPreferences: () => void;
 }
 
@@ -94,6 +116,11 @@ export const usePreferencesStore = create<PreferencesState>()(
       hapticsEnabled: true,
       soundsEnabled: false,
       disableSwapPopups: false,
+      calendarView: false,
+      snowEnabled: false,
+      hideSearch: false,
+      hideFilters: false,
+      textSize: "s",
 
       setTheme: (theme: ThemeMode) => {
         set({ theme });
@@ -156,6 +183,43 @@ export const usePreferencesStore = create<PreferencesState>()(
         set({ disableSwapPopups });
       },
 
+      toggleCalendarView: () => {
+        set({ calendarView: !get().calendarView });
+      },
+
+      setCalendarView: (calendarView: boolean) => {
+        set({ calendarView });
+      },
+
+      toggleSnow: () => {
+        set({ snowEnabled: !get().snowEnabled });
+      },
+
+      setSnowEnabled: (snowEnabled: boolean) => {
+        set({ snowEnabled });
+      },
+
+      toggleHideSearch: () => {
+        set({ hideSearch: !get().hideSearch });
+      },
+
+      setHideSearch: (hideSearch: boolean) => {
+        set({ hideSearch });
+      },
+
+      toggleHideFilters: () => {
+        set({ hideFilters: !get().hideFilters });
+      },
+
+      setHideFilters: (hideFilters: boolean) => {
+        set({ hideFilters });
+      },
+
+      setTextSize: (textSize: TextSize) => {
+        set({ textSize });
+        applyTextSize(textSize);
+      },
+
       resetPreferences: () => {
         set({
           theme: "system",
@@ -165,18 +229,37 @@ export const usePreferencesStore = create<PreferencesState>()(
           hapticsEnabled: true,
           soundsEnabled: false,
           disableSwapPopups: false,
+          calendarView: false,
+          snowEnabled: false,
+          hideSearch: false,
+          hideFilters: false,
+          textSize: "s",
         });
         applyTheme("system");
         applyAccentColor("default", DEFAULT_ACCENT_HEX);
+        applyTextSize("s");
       },
     }),
     {
       name: "queue_preferences_storage",
-      version: 1,
+      version: 5,
       migrate: (persistedState: unknown, version: number) => {
         const state = (persistedState || {}) as Partial<PreferencesState>;
         if (version < 1) {
           state.soundsEnabled = false;
+        }
+        if (version < 2) {
+          state.calendarView = false;
+        }
+        if (version < 3) {
+          state.textSize = state.textSize || "s";
+        }
+        if (version < 4) {
+          state.snowEnabled = state.snowEnabled ?? false;
+        }
+        if (version < 5) {
+          state.hideSearch = state.hideSearch ?? false;
+          state.hideFilters = state.hideFilters ?? false;
         }
         return state as PreferencesState;
       },
@@ -184,11 +267,16 @@ export const usePreferencesStore = create<PreferencesState>()(
         if (state) {
           applyTheme(state.theme);
           applyAccentColor(state.accentMode || "default", state.customColor || DEFAULT_ACCENT_HEX);
+          applyTextSize(state.textSize || "s");
         }
       },
     }
   )
 );
+
+export function applyTextSize(size: TextSize = "s") {
+  document.documentElement.style.fontSize = TEXT_SIZE_PX[size] ?? TEXT_SIZE_PX.s;
+}
 
 export function applyTheme(theme: ThemeMode) {
   const root = document.documentElement;

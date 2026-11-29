@@ -264,10 +264,10 @@ export function GoogleCalendarTimeDrawer({
       <DrawerContent className="z-[70] max-w-lg mx-auto rounded-t-3xl border-0 p-0 overflow-hidden bg-card">
           {/* Header Row: "Очередь удалится:" [ 5 нояб. 2026 г. ] [ 21:00 ] */}
           <DrawerHeader className="px-6 pt-5 pb-2 text-left border-0">
-            <span className="text-[11px] font-semibold tracking-wider uppercase text-muted-foreground">
+            <span className="text-[0.6875rem] font-semibold tracking-wider uppercase text-muted-foreground">
               Очередь удалится:
             </span>
-            <div className="flex items-center justify-between gap-3 mt-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
               <button
                 type="button"
                 onClick={() => {

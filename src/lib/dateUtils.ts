@@ -17,7 +17,10 @@ export function formatQueueDate(value?: string | null): string | null {
  * - This week (1..6 days): "сб. 00:30", "пт. 18:00"
  * - Later (> 6 days): "18.11 00:30"
  */
-export function formatAutoDeleteTime(isoString?: string | null): string | null {
+export function formatAutoDeleteTime(
+  isoString?: string | null,
+  options?: { hideMidnightTime?: boolean },
+): string | null {
   if (!isoString) return null;
 
   try {
@@ -52,7 +55,7 @@ export function formatAutoDeleteTime(isoString?: string | null): string | null {
     const nowZero = new Date(nowMskDate).getTime();
     const diffDays = Math.round((targetZero - nowZero) / (1000 * 60 * 60 * 24));
 
-    // 2. If within this week (1 to 6 days): "сб. 00:30", "пт. 18:00"
+    // 2. If within this week (1 to 6 days): "сб. 00:30" (or "сб." if hideMidnightTime)
     if (diffDays >= 1 && diffDays <= 6) {
       const weekdayFormatter = new Intl.DateTimeFormat('ru-RU', {
         timeZone: 'Europe/Moscow',
@@ -62,16 +65,23 @@ export function formatAutoDeleteTime(isoString?: string | null): string | null {
         .format(target)
         .toLowerCase()
         .replace('.', '');
+      if (options?.hideMidnightTime && timeStr === '00:00') {
+        return `${weekdayStr}.`;
+      }
       return `${weekdayStr}. ${timeStr}`;
     }
 
-    // 3. Further out: e.g. "07.11 00:30"
+    // 3. Further out: e.g. "07.11 00:30" (or "07.11" if hideMidnightTime)
     const shortDateFormatter = new Intl.DateTimeFormat('ru-RU', {
       timeZone: 'Europe/Moscow',
       day: '2-digit',
       month: '2-digit',
     });
-    return `${shortDateFormatter.format(target)} ${timeStr}`;
+    const shortDateStr = shortDateFormatter.format(target);
+    if (options?.hideMidnightTime && timeStr === '00:00') {
+      return shortDateStr;
+    }
+    return `${shortDateStr} ${timeStr}`;
   } catch {
     return null;
   }
@@ -170,6 +180,58 @@ export function getMskMidnightIso(): string {
   const tmM = String(tomorrowMsk.getUTCMonth() + 1).padStart(2, '0');
   const tmD = String(tomorrowMsk.getUTCDate()).padStart(2, '0');
   return `${tmY}-${tmM}-${tmD}T00:00:00+03:00`;
+}
+
+/**
+ * Given a queue date ("YYYY-MM-DD"), returns the next day at 00:00 MSK (+03:00).
+ */
+export function getNextDayMskMidnight(
+  queueDate: string,
+): { date: Date; time: string; isoString: string } | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(queueDate);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+
+  const parsedCheck = new Date(Date.UTC(year, month - 1, day));
+  if (
+    parsedCheck.getUTCFullYear() !== year ||
+    parsedCheck.getUTCMonth() !== month - 1 ||
+    parsedCheck.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  const nextDayUtc = new Date(Date.UTC(year, month - 1, day + 1));
+  const ny = nextDayUtc.getUTCFullYear();
+  const nm = nextDayUtc.getUTCMonth();
+  const nd = nextDayUtc.getUTCDate();
+
+  // Noon local avoids date shifts when formatted in Europe/Moscow across browser timezones.
+  const date = new Date(ny, nm, nd, 12, 0, 0);
+  const time = '00:00';
+  return {
+    date,
+    time,
+    isoString: buildMskIsoString(date, 0, 0),
+  };
+}
+
+/**
+ * Returns true when autoDeleteAt equals 00:00 MSK of the day after queueDate.
+ */
+export function isNextDayMidnightAutoDelete(
+  queueDate?: string | null,
+  autoDeleteAt?: string | null,
+): boolean {
+  if (!queueDate || !autoDeleteAt) return false;
+  const nextDay = getNextDayMskMidnight(queueDate);
+  if (!nextDay) return false;
+  const targetTs = new Date(autoDeleteAt).getTime();
+  const nextDayTs = new Date(nextDay.isoString).getTime();
+  return !Number.isNaN(targetTs) && targetTs === nextDayTs;
 }
 
 /**

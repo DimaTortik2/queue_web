@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { ArrowsLeftRight, Check } from '@phosphor-icons/react';
 import { toast } from 'sonner';
 import {
@@ -39,10 +39,15 @@ export function SwapRequestDrawer({
   const [selectedCandidate, setSelectedCandidate] =
     useState<SwapCandidate | null>(null);
   const [message, setMessage] = useState('');
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const selectedItemRef = useRef<HTMLButtonElement | null>(null);
+  const hasAppliedPreselectionRef = useRef(false);
+  const hasAutoScrolledRef = useRef(false);
 
   const {
     data: candidates = [],
     isLoading,
+    isPlaceholderData,
     refetch: refetchCandidates,
   } = useSwapCandidates(isOpen && subject ? subject : null, user?.tg_id);
 
@@ -56,8 +61,15 @@ export function SwapRequestDrawer({
     if (!isOpen) {
       setSelectedCandidate(null);
       setMessage('');
+      hasAppliedPreselectionRef.current = false;
+      hasAutoScrolledRef.current = false;
     }
   }, [isOpen, subject, user?.tg_id, refetchCandidates]);
+
+  useEffect(() => {
+    hasAppliedPreselectionRef.current = false;
+    hasAutoScrolledRef.current = false;
+  }, [preselectedPos, subject]);
 
   // Guaranteed client-side filter: exclude current user from swap candidates
   const validCandidates = useMemo(() => {
@@ -67,24 +79,67 @@ export function SwapRequestDrawer({
   }, [candidates, user?.tg_id]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || validCandidates.length === 0) return;
 
-    if (preselectedPos && validCandidates.length > 0) {
+    if (!hasAppliedPreselectionRef.current && preselectedPos != null) {
       const match = validCandidates.find((c) => c.position === preselectedPos);
       if (match) {
         setSelectedCandidate(match);
+        hasAppliedPreselectionRef.current = true;
         return;
       }
     }
 
     if (
-      validCandidates.length > 0 &&
-      (!selectedCandidate ||
-        !validCandidates.some((c) => c.position === selectedCandidate.position))
+      !selectedCandidate ||
+      !validCandidates.some((c) => c.position === selectedCandidate.position)
     ) {
       setSelectedCandidate(validCandidates[0]);
+      if (preselectedPos == null || !isPlaceholderData) {
+        hasAppliedPreselectionRef.current = true;
+      }
     }
-  }, [isOpen, preselectedPos, validCandidates, selectedCandidate]);
+  }, [isOpen, preselectedPos, validCandidates, selectedCandidate, isPlaceholderData]);
+
+  // Scroll the candidate list directly to the selected candidate when the drawer opens
+  useLayoutEffect(() => {
+    if (
+      !isOpen ||
+      isLoading ||
+      !selectedCandidate ||
+      hasAutoScrolledRef.current
+    ) {
+      return;
+    }
+
+    if (
+      preselectedPos != null &&
+      selectedCandidate.position !== preselectedPos &&
+      isPlaceholderData
+    ) {
+      return;
+    }
+
+    const scrollToSelected = () => {
+      const list = listRef.current;
+      const item = selectedItemRef.current;
+      if (!list || !item) return false;
+      if (list.clientHeight === 0 && list.scrollHeight === 0) return false;
+
+      const targetScrollTop =
+        item.offsetTop - (list.clientHeight - item.offsetHeight) / 2;
+      list.scrollTop = Math.max(0, targetScrollTop);
+      hasAutoScrolledRef.current = true;
+      return true;
+    };
+
+    if (scrollToSelected()) return;
+
+    const rafId = requestAnimationFrame(() => {
+      scrollToSelected();
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [isOpen, isLoading, isPlaceholderData, preselectedPos, selectedCandidate]);
 
   const handleSubmit = () => {
     if (!subject || !user?.tg_id || !selectedCandidate) return;
@@ -140,14 +195,20 @@ export function SwapRequestDrawer({
               <span className="text-xs text-muted-foreground">
                 Выберите участника:
               </span>
-              <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto pr-1">
+              <div
+                ref={listRef}
+                className="relative flex flex-col gap-1.5 max-h-40 overflow-y-auto pr-1"
+              >
                 {validCandidates.map((c) => {
                   const isSelected = selectedCandidate?.position === c.position;
                   return (
                     <button
                       key={c.position}
+                      ref={isSelected ? selectedItemRef : undefined}
                       onClick={() => {
                         haptic.selection();
+                        hasAppliedPreselectionRef.current = true;
+                        hasAutoScrolledRef.current = true;
                         setSelectedCandidate(c);
                       }}
                       className={`flex items-center justify-between p-3 rounded-2xl transition-all duration-150 text-left select-none ${

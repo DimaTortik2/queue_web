@@ -13,6 +13,7 @@ import {
   useSubjectsList,
 } from '@/hooks/useQueueApi';
 import { QueueCard } from '@/components/dashboard/QueueCard';
+import { QueueCalendarView } from '@/components/queue/QueueCalendarView';
 import { QueueSlotsModal } from '@/components/queue/QueueSlotsModal';
 import { SwapRequestDrawer } from '@/components/queue/SwapRequestDrawer';
 import { CreateQueueDrawer } from '@/components/queue/CreateQueueDrawer';
@@ -30,12 +31,43 @@ interface DashboardViewProps {
 export function DashboardView({ queueStartParam, onQueueStartParamHandled }: DashboardViewProps) {
   const { user } = useUserStore();
   const pinnedSubjects = usePreferencesStore((state) => state.pinnedSubjects);
+  const calendarView = usePreferencesStore((state) => state.calendarView);
+  const hideSearch = usePreferencesStore((state) => state.hideSearch);
+  const hideFilters = usePreferencesStore((state) => state.hideFilters);
 
   const [search, setSearch] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<QueueFilter>(null);
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const showMyQueues = selectedFilter === MY_QUEUES;
   const selectedSubjectFilter = typeof selectedFilter === 'string' ? selectedFilter : null;
+
+  // Calendar view state (lifted here so month/selectedDate survive filter changes)
+  const [calMonth, setCalMonth] = useState(() => {
+    const d = new Date();
+    d.setDate(1);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  });
+  const [calSelectedDate, setCalSelectedDate] = useState<Date | null>(null);
+
+  // Reset scroll position when switching between calendar and list view.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [calendarView]);
+
+  // Clear hidden search query or filter so queues aren't unexpectedly filtered out.
+  useEffect(() => {
+    if (hideSearch && search) {
+      setSearch('');
+    }
+  }, [hideSearch, search]);
+
+  useEffect(() => {
+    if (hideFilters && (selectedFilter !== null || sortOrder !== 'desc')) {
+      setSelectedFilter(null);
+      setSortOrder('desc');
+    }
+  }, [hideFilters, selectedFilter, sortOrder]);
 
   // Modals state
   const [selectedQueueSubject, setSelectedQueueSubject] = useState<
@@ -55,7 +87,7 @@ export function DashboardView({ queueStartParam, onQueueStartParamHandled }: Das
     isError: isErrorQueues,
     refetch: refetchQueues,
   } = useQueuesList({
-    search: search.trim() || undefined,
+    search: (!hideSearch && search.trim()) || undefined,
   });
 
   const {
@@ -213,46 +245,62 @@ export function DashboardView({ queueStartParam, onQueueStartParamHandled }: Das
       </header>
 
       {/* Large Search Bar */}
-      <div className="relative">
-        <MagnifyingGlass
-          size={18}
-          weight="bold"
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground/60"
-        />
-        <input
-          type="text"
-          placeholder="Поиск по предмету или типу сдачи..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full rounded-2xl border-0 bg-card py-3.5 pl-11 pr-4 text-sm font-medium text-foreground outline-none transition-colors placeholder:text-muted-foreground/50 hover:bg-card/90 focus:bg-accent"
-        />
-      </div>
+      {!hideSearch && (
+        <div className="relative">
+          <MagnifyingGlass
+            size={18}
+            weight="bold"
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground/60"
+          />
+          <input
+            type="text"
+            placeholder="Поиск по предмету или типу сдачи..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full rounded-2xl border-0 bg-card py-3.5 pl-11 pr-4 text-sm font-medium text-foreground outline-none transition-colors placeholder:text-muted-foreground/50 hover:bg-card/90"
+          />
+        </div>
+      )}
 
-      <div role="group" aria-label="Фильтры очередей" className="flex min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 scroll-smooth snap-x snap-mandatory">
-        {filters.map(({ key, label, value }) => {
-          const isSelected = selectedFilter === value;
-          return (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => handleSelectFilter(value)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 snap-start transition-all duration-150 tap-press active:scale-95 ${
-                isSelected ? 'bg-foreground text-background' : 'bg-secondary text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <span>{label}</span>
-              {isSelected && sortOrder === 'asc' && (
-                <SortAscending size={14} weight="bold" className="shrink-0 animate-in fade-in zoom-in-75 duration-150" />
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {/* Filters row */}
+      {!hideFilters && (
+        <div role="group" aria-label="Фильтры очередей" className="flex min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          {filters.map(({ key, label, value }) => {
+            const isSelected = selectedFilter === value;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => handleSelectFilter(value)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-150 tap-press active:scale-95 ${
+                  isSelected ? 'bg-foreground text-background' : 'bg-secondary text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <span>{label}</span>
+                {isSelected && sortOrder === 'asc' && (
+                  <SortAscending size={14} weight="bold" className="shrink-0 animate-in fade-in zoom-in-75 duration-150" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
-      {/* Queues List */}
-      <div className="flex flex-col gap-4">
-        {isErrorQueues ? (
+      {/* Queue display: calendar OR list */}
+      {calendarView && (hideSearch || !search.trim()) ? (
+        <QueueCalendarView
+          queues={filteredQueues}
+          currentUserTgId={user?.tg_id}
+          calMonth={calMonth}
+          selectedDate={calSelectedDate}
+          onMonthChange={setCalMonth}
+          onSelectDate={setCalSelectedDate}
+          onOpenQueue={handleOpenQueue}
+        />
+      ) : (
+        <div className="flex flex-col gap-4">
+          {isErrorQueues ? (
           <RetryBanner
             message="Не удалось загрузить очереди"
             onRetry={() => refetchQueues()}
@@ -311,6 +359,7 @@ export function DashboardView({ queueStartParam, onQueueStartParamHandled }: Das
           </div>
         )}
       </div>
+      )}
 
       {/* Interactive Slots Drawer */}
       <QueueSlotsModal

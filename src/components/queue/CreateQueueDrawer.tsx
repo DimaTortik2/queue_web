@@ -50,6 +50,7 @@ export function CreateQueueDrawer({ isOpen, onClose, onShare }: CreateQueueDrawe
   const [joinImmediately, setJoinImmediately] = useState<boolean>(true);
   const [autoDeleteAt, setAutoDeleteAt] = useState<string | null>(null);
   const [isAutoDeleteValid, setIsAutoDeleteValid] = useState<boolean>(true);
+  const [autoDeleteResetKey, setAutoDeleteResetKey] = useState<number>(0);
 
   const subjects = subjectsData?.subject_list || [];
   const isCustomSubject = selectedSubject === 'custom';
@@ -159,6 +160,7 @@ export function CreateQueueDrawer({ isOpen, onClose, onShare }: CreateQueueDrawe
           setChosenPosition(1);
           setAutoDeleteAt(null);
           setIsAutoDeleteValid(true);
+          setAutoDeleteResetKey((prev) => prev + 1);
         },
       },
     );
@@ -254,7 +256,7 @@ export function CreateQueueDrawer({ isOpen, onClose, onShare }: CreateQueueDrawe
                 placeholder="ИРВР.."
                 value={customSubject}
                 onChange={(e) => setCustomSubject(e.target.value)}
-                className="w-full bg-secondary rounded-xl px-4 py-3 text-sm font-medium focus:bg-card focus:ring-2 focus:ring-primary/20 transition-all text-foreground placeholder:text-muted-foreground/50 border-0 outline-none"
+                className="w-full bg-secondary rounded-xl px-4 py-3 text-sm font-medium focus:bg-secondary/80 transition-colors text-foreground placeholder:text-muted-foreground/50 border-0 outline-none"
                 autoFocus
               />
             </div>
@@ -303,7 +305,9 @@ export function CreateQueueDrawer({ isOpen, onClose, onShare }: CreateQueueDrawe
 
           {/* Auto-Delete / Self-Destruct Selection */}
           <AutoDeleteSelector
+            key={autoDeleteResetKey}
             value={autoDeleteAt}
+            queueDate={queueDate}
             onChange={handleAutoDeleteChange}
           />
 

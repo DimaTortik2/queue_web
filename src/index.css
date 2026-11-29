@@ -66,8 +66,7 @@
 
   html,
   body {
-    overflow-x: hidden;
-    overflow-y: auto;
+    overflow-x: clip;
     scrollbar-width: none !important;
     -ms-overflow-style: none !important;
   }
@@ -170,7 +169,7 @@
 }
 
 .native-page-enter {
-  animation: nativePageEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: nativePageEnter 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes listItemEnter {
@@ -219,4 +218,27 @@
   );
   background-size: 200% 100%;
   animation: shimmerWave 1.6s infinite ease-in-out;
+}
+
+@keyframes slotMeSettle {
+  0% {
+    transform: scale(0.96);
+  }
+  45% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-slot-me-highlight {
+  animation: slotMeSettle 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slot-me-highlight {
+    animation: none;
+  }
 }

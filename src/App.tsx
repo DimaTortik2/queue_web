@@ -11,7 +11,7 @@ import { QueueNavIcon } from "@/components/ui/QueueLogo";
 import { getTelegramStartParam, initTelegramApp, haptic } from "@/lib/telegram";
 import { useUserStore } from "@/store/userStore";
 import { useNotificationStore } from "@/store/notificationStore";
-import { usePreferencesStore, applyTheme, applyAccentColor } from "@/store/preferencesStore";
+import { usePreferencesStore, applyTheme, applyAccentColor, applyTextSize } from "@/store/preferencesStore";
 import { WebSocketProvider } from "@/providers/WebSocketProvider";
 import { useTelegramNavigation } from "@/hooks/useTelegramNavigation";
 import { useIncomingSwaps } from "@/hooks/useQueueApi";
@@ -19,6 +19,8 @@ import { DashboardView } from "@/views/DashboardView";
 import { RequestsView } from "@/views/RequestsView";
 import { ProfileView } from "@/views/ProfileView";
 import { SwapRespondDrawer } from "@/components/queue/SwapRespondDrawer";
+import { SnowOverlay } from "@/components/ui/SnowOverlay";
+import { ActionSpritesOverlay } from "@/components/ui/ActionSpritesOverlay";
 
 const REQUESTS_START_PARAM = "requests";
 
@@ -78,7 +80,7 @@ function NavigationBar() {
                 <span className="absolute -top-0.5 -right-1 h-2 w-2 rounded-full bg-primary animate-pulse" />
               )}
             </div>
-            <span className="text-[10px] tracking-tight leading-tight">{item.label}</span>
+            <span className="text-[0.625rem] tracking-tight leading-tight truncate max-w-full px-1">{item.label}</span>
           </Link>
         );
       })}
@@ -91,7 +93,7 @@ function AppContent() {
   const navigate = useNavigate();
   const { activeSwapProposal, setActiveSwapProposal, setPendingIncomingCount } = useNotificationStore();
   const { user, isLoading, error, initUser } = useUserStore();
-  const { disableSwapPopups } = usePreferencesStore();
+  const { disableSwapPopups, snowEnabled } = usePreferencesStore();
   const [startParam, setStartParam] = useState(getTelegramStartParam);
   const clearStartParam = useCallback(() => setStartParam(null), []);
   const opensRequests = startParam === REQUESTS_START_PARAM;
@@ -169,6 +171,9 @@ function AppContent() {
       </Routes>
       <NavigationBar />
 
+      {snowEnabled && <SnowOverlay />}
+      <ActionSpritesOverlay />
+
       {/* Real-time incoming swap push drawer */}
       <SwapRespondDrawer
         request={activeSwapProposal}
@@ -191,7 +196,7 @@ function AppContent() {
 
 export default function App() {
   const { initUser } = useUserStore();
-  const { theme, accentMode, customColor } = usePreferencesStore();
+  const { theme, accentMode, customColor, textSize } = usePreferencesStore();
 
   useEffect(() => {
     initTelegramApp();
@@ -201,7 +206,8 @@ export default function App() {
   useEffect(() => {
     applyTheme(theme);
     applyAccentColor(accentMode, customColor);
-  }, [theme, accentMode, customColor]);
+    applyTextSize(textSize);
+  }, [theme, accentMode, customColor, textSize]);
 
   return (
     <QueryClientProvider client={queryClient}>

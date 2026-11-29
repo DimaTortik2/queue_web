@@ -1,6 +1,7 @@
 import { Star } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/button';
 import { haptic } from '@/lib/telegram';
+import { triggerActionSprite } from '@/lib/actionSprites';
 import { cn } from '@/lib/utils';
 import { usePreferencesStore } from '@/store/preferencesStore';
 
@@ -35,6 +36,9 @@ export function QueuePinButton({ subject, className, appearance = 'card' }: Queu
       onClick={(event) => {
         event.stopPropagation();
         haptic.selection();
+        if (!isPinned) {
+          triggerActionSprite('pin', event.currentTarget);
+        }
         togglePinSubject(subject);
       }}
     >
