@@ -704,7 +704,12 @@ export function QueueSlotsModal({
         <DrawerContent
           className="max-w-lg mx-auto rounded-t-3xl border-0 p-0 overflow-hidden w-full select-none [-webkit-touch-callout:none]"
           onContextMenu={(event) => {
-            const target = event.target as HTMLElement | null;
+            const target =
+              event.target instanceof Element
+                ? event.target
+                : event.target instanceof Node
+                  ? event.target.parentElement
+                  : null;
             if (!target?.closest('input, textarea, [contenteditable="true"]')) {
               event.preventDefault();
             }

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { SlotAvatar } from '@/components/ui/SlotAvatar';
+import { Skeleton } from '@/components/ui/skeleton';
 import { api } from '@/services/api';
 
 interface QueueFriendPopoverProps {
@@ -136,7 +137,7 @@ export function QueueFriendPopover({
         tabIndex={-1}
         style={style}
         onClick={(event) => event.stopPropagation()}
-        className="absolute touch-pan-y overflow-y-auto overscroll-contain rounded-2xl bg-background p-1.5 text-foreground focus:outline-none"
+        className={`absolute touch-pan-y overscroll-contain rounded-2xl bg-background p-1.5 text-foreground focus:outline-none ${mode === 'reserve' && isPending ? 'overflow-hidden' : 'overflow-y-auto'}`}
       >
         {mode === 'cancel' ? (
           <button type="button" disabled={pending} onClick={onRemove} className={`${rowClassName} text-destructive`}>
@@ -145,37 +146,59 @@ export function QueueFriendPopover({
         ) : (
           <>
             <p className="px-2.5 py-2 text-xs font-semibold">Место #{position} для друга</p>
-            {isPending && <p role="status" className="px-2.5 py-2 text-xs text-muted-foreground">Загрузка</p>}
-            {isError && !data && (
-              <button type="button" className={rowClassName} onClick={() => void refetch()}>Повторить загрузку</button>
-            )}
-            {data && availableUsers.length === 0 && !hasNextPage && (
-              <p className="px-2.5 py-2 text-xs text-muted-foreground">
-                {users.size > 0 ? 'Все уже в очереди' : 'Список пользователей пуст'}
-              </p>
-            )}
-            {availableUsers.map((user) => (
-              <button
-                key={user.tg_id}
-                type="button"
-                className={rowClassName}
-                disabled={pending}
-                onClick={() => onSelect(user.tg_id)}
-              >
-                <SlotAvatar photoUrl={user.photo_url} name={user.name} size={24} />
-                <span className="min-w-0 truncate">{user.name}</span>
-              </button>
-            ))}
-            {hasNextPage && (
-              <button
-                ref={moreButton}
-                type="button"
-                className={rowClassName}
-                disabled={isFetchingNextPage}
-                onClick={() => void fetchNextPage()}
-              >
-                {isFetchingNextPage ? 'Загрузка' : isFetchNextPageError ? 'Повторить загрузку' : 'Показать ещё'}
-              </button>
+            {isPending ? (
+              <div role="status" aria-label="Загрузка" className="flex flex-col">
+                {[72, 56, 80, 62, 74, 66].map((widthPct, index) => (
+                  <div key={index} className="flex min-h-10 w-full items-center gap-2 rounded-xl px-2.5">
+                    <Skeleton className="h-6 w-6 shrink-0 rounded-full" />
+                    <Skeleton className="h-3 rounded-lg" style={{ width: `${widthPct}%` }} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="animate-friend-list-enter">
+                {isError && !data && (
+                  <button type="button" className={rowClassName} onClick={() => void refetch()}>Повторить загрузку</button>
+                )}
+                {data && availableUsers.length === 0 && !hasNextPage && (
+                  <p className="px-2.5 py-2 text-xs text-muted-foreground">
+                    {users.size > 0 ? 'Все уже в очереди' : 'Список пользователей пуст'}
+                  </p>
+                )}
+                {availableUsers.map((user) => (
+                  <button
+                    key={user.tg_id}
+                    type="button"
+                    className={rowClassName}
+                    disabled={pending}
+                    onClick={() => onSelect(user.tg_id)}
+                  >
+                    <SlotAvatar photoUrl={user.photo_url} name={user.name} size={24} />
+                    <span className="min-w-0 truncate">{user.name}</span>
+                  </button>
+                ))}
+                {hasNextPage && (
+                  isFetchingNextPage ? (
+                    <div role="status" aria-label="Загрузка" className="flex flex-col">
+                      {[66, 54].map((widthPct, index) => (
+                        <div key={index} className="flex min-h-10 w-full items-center gap-2 rounded-xl px-2.5">
+                          <Skeleton className="h-6 w-6 shrink-0 rounded-full" />
+                          <Skeleton className="h-3 rounded-lg" style={{ width: `${widthPct}%` }} />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <button
+                      ref={moreButton}
+                      type="button"
+                      className={rowClassName}
+                      onClick={() => void fetchNextPage()}
+                    >
+                      {isFetchNextPageError ? 'Повторить загрузку' : 'Показать ещё'}
+                    </button>
+                  )
+                )}
+              </div>
             )}
           </>
         )}

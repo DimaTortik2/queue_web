@@ -91,6 +91,23 @@ function NavigationBar() {
 function AppContent() {
   useTelegramNavigation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const preventNativeContextMenu = (event: MouseEvent) => {
+      const target =
+        event.target instanceof Element
+          ? event.target
+          : event.target instanceof Node
+            ? event.target.parentElement
+            : null;
+      if (target?.closest("input, textarea, [contenteditable='true']")) return;
+      event.preventDefault();
+    };
+    window.addEventListener("contextmenu", preventNativeContextMenu, { capture: true });
+    return () => {
+      window.removeEventListener("contextmenu", preventNativeContextMenu, { capture: true });
+    };
+  }, []);
   const { activeSwapProposal, setActiveSwapProposal, setPendingIncomingCount } = useNotificationStore();
   const { user, isLoading, error, initUser } = useUserStore();
   const { disableSwapPopups, snowEnabled } = usePreferencesStore();

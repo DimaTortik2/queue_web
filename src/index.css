@@ -54,6 +54,8 @@
 
   * {
     -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
     outline-color: hsl(var(--ring));
     /* Hide all scrollbars globally (Chrome, Safari, Firefox, Edge) */
     scrollbar-width: none !important;
@@ -304,11 +306,25 @@
   animation: self-check-icon 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.08s backwards;
 }
 
+@keyframes friend-list-enter {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.animate-friend-list-enter {
+  animation: friend-list-enter 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-slot-me-highlight,
   .animate-self-check-pop,
   .animate-self-check-pop-out,
-  .animate-self-check-icon {
+  .animate-self-check-icon,
+  .animate-friend-list-enter {
     animation: none;
   }
 }
