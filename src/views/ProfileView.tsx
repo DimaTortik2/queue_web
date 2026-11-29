@@ -102,7 +102,7 @@ export function ProfileView() {
                   value={nameInput}
                   onChange={(e) => setNameInput(e.target.value)}
                   placeholder="Ваше имя..."
-                  className="min-w-0 flex-1 bg-secondary rounded-xl px-3.5 py-2 text-sm text-foreground focus:ring-2 focus:ring-primary/20 border-0 outline-none"
+                  className="min-w-0 flex-1 bg-secondary rounded-xl px-3.5 py-2 text-sm text-foreground focus:bg-secondary/80 border-0 outline-none"
                   autoFocus
                 />
                 <Button

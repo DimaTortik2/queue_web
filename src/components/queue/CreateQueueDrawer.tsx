@@ -256,7 +256,7 @@ export function CreateQueueDrawer({ isOpen, onClose, onShare }: CreateQueueDrawe
                 placeholder="ИРВР.."
                 value={customSubject}
                 onChange={(e) => setCustomSubject(e.target.value)}
-                className="w-full bg-secondary rounded-xl px-4 py-3 text-sm font-medium focus:bg-card focus:ring-2 focus:ring-primary/20 transition-all text-foreground placeholder:text-muted-foreground/50 border-0 outline-none"
+                className="w-full bg-secondary rounded-xl px-4 py-3 text-sm font-medium focus:bg-secondary/80 transition-colors text-foreground placeholder:text-muted-foreground/50 border-0 outline-none"
                 autoFocus
               />
             </div>

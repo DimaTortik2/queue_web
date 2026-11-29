@@ -257,7 +257,7 @@ export function DashboardView({ queueStartParam, onQueueStartParamHandled }: Das
             placeholder="Поиск по предмету или типу сдачи..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full rounded-2xl border-0 bg-card py-3.5 pl-11 pr-4 text-sm font-medium text-foreground outline-none transition-colors placeholder:text-muted-foreground/50 hover:bg-card/90 focus:bg-accent"
+            className="w-full rounded-2xl border-0 bg-card py-3.5 pl-11 pr-4 text-sm font-medium text-foreground outline-none transition-colors placeholder:text-muted-foreground/50 hover:bg-card/90"
           />
         </div>
       )}

@@ -3,7 +3,6 @@ import { toast } from "sonner";
 import { api } from "@/services/api";
 import { getTelegramInitData, haptic } from "@/lib/telegram";
 import { sound } from "@/lib/sound";
-import { triggerActionSprite } from "@/lib/actionSprites";
 import {
   UserDto,
   QueueCreateDto,
@@ -285,7 +284,6 @@ export function useCreateSwapRequestMutation() {
     onSuccess: (_, { subject, data }) => {
       haptic.success();
       sound.swapSent();
-      triggerActionSprite("swapSent");
       toast.success("Запрос на обмен отправлен", { id: "swap_req" });
       queryClient.invalidateQueries({ queryKey: queueKeys.outgoingSwaps(subject, data.from_tg_id) });
       queryClient.invalidateQueries({ queryKey: queueKeys.swapCandidates(subject, data.from_tg_id) });
@@ -328,7 +326,6 @@ export function useAcceptSwapMutation() {
     onSuccess: (_, { subject, data }) => {
       haptic.success();
       sound.success();
-      triggerActionSprite("swapAccepted");
       toast.success("Обмен местами подтвержден", { id: "swap_accepted" });
       queryClient.invalidateQueries({ queryKey: queueKeys.swaps });
       queryClient.invalidateQueries({ queryKey: queueKeys.detail(subject) });

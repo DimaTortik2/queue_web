@@ -200,7 +200,7 @@ export function AccentColorDrawer({ onClose }: { onClose: () => void }) {
                     autoComplete="off"
                     autoCapitalize="off"
                     spellCheck={false}
-                    className="h-11 min-w-0 flex-1 rounded-lg bg-transparent px-1 font-mono text-base uppercase"
+                    className="h-11 min-w-0 flex-1 rounded-lg bg-transparent px-1 font-mono text-base uppercase outline-none"
                   />
                 </div>
                 {!isValid && (

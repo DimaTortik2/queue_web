@@ -83,16 +83,10 @@ const SlotButton = memo(function SlotButton({
     <button
       data-queue-slot={pos}
       onClick={() => onSlotClick(pos, isFree, tgId, name)}
-      className={`relative overflow-hidden flex flex-col items-center justify-between p-2 rounded-2xl h-[66px] active:scale-95 text-center select-none transition-[background-color,color,transform] duration-500 ease-out ${bgClass} ${
-        isHighlighted && isMe ? 'animate-slot-me-highlight' : ''
-      }`}
+      className={`flex flex-col items-center justify-between p-2 rounded-2xl h-[66px] active:scale-95 text-center select-none transition-colors ${
+        isHighlighted && isMe ? 'duration-300 animate-slot-me-highlight' : 'duration-100'
+      } ${bgClass}`}
     >
-      {isHighlighted && !isMe && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-2xl bg-muted-foreground animate-slot-other-highlight"
-        />
-      )}
       <span className="text-xs font-bold leading-none">
         {pos}
       </span>
@@ -184,10 +178,7 @@ export function QueueSlotsModal({
   const hasLoadedInitialMeta = useRef(false);
   const [highlightedSlots, setHighlightedSlots] = useState<Set<number>>(() => new Set());
   const highlightTimersRef = useRef<Map<number, number>>(new Map());
-  const prevOccupancyRef = useRef<{ subject: string | null; map: Map<number, number | null> }>({
-    subject: null,
-    map: new Map(),
-  });
+  const pendingHighlightPosRef = useRef<number | null>(null);
 
   const clearAllHighlights = useCallback(() => {
     for (const timerId of highlightTimersRef.current.values()) {
@@ -237,10 +228,15 @@ export function QueueSlotsModal({
       hasLoadedInitialMeta.current = false;
       setIsMoveDrawerOpen(false);
       setTargetMovePosition(null);
-      prevOccupancyRef.current = { subject: null, map: new Map() };
+      pendingHighlightPosRef.current = null;
       clearAllHighlights();
     }
   }, [isOpen, currentMeta, clearAllHighlights]);
+
+  useEffect(() => {
+    pendingHighlightPosRef.current = null;
+    clearAllHighlights();
+  }, [subject, clearAllHighlights]);
 
   useEffect(() => {
     if (
@@ -267,29 +263,31 @@ export function QueueSlotsModal({
   const [isAutoDeleteDrawerOpen, setIsAutoDeleteDrawerOpen] = useState(false);
   const [isDetailsDrawerOpen, setIsDetailsDrawerOpen] = useState(false);
 
+  const queueDetails = queueData?.subject === subject ? queueData : undefined;
+
   const isCreator = user?.tg_id
     ? currentMeta?.created_by_tg_id === user.tg_id
     : false;
   const isAdmin = useIsTelegramAdmin(isOpen && !isCreator ? user?.tg_id : undefined);
-  const canEditDetails = isCreator || (isAdmin && Boolean(currentMeta || queueData?.subject === subject));
+  const canEditDetails = isCreator || (isAdmin && Boolean(currentMeta || queueDetails));
 
   const mySlotInQueue = useMemo(() => {
-    if (!queueData?.queue || !user?.tg_id) return null;
+    if (!queueDetails?.queue || !user?.tg_id) return null;
     return (
-      queueData.queue.find(
+      queueDetails.queue.find(
         (s) => !s.is_free && Number(s.tg_id) === Number(user.tg_id)
       ) ?? null
     );
-  }, [queueData?.queue, user?.tg_id]);
+  }, [queueDetails?.queue, user?.tg_id]);
 
-  const myPosition = queueData
+  const myPosition = queueDetails
     ? (mySlotInQueue ? mySlotInQueue.position : null)
     : (myPosData?.position ?? (foundQueue?.my_position ?? initialMeta?.my_position ?? null));
   const totalPositions =
-    queueData?.total_positions || currentMeta?.total_positions || 30;
+    queueDetails?.total_positions || currentMeta?.total_positions || 30;
 
   // First available free slot
-  const firstFreeSlot = queueData?.queue?.find((s) => s.is_free)?.position || 1;
+  const firstFreeSlot = queueDetails?.queue?.find((s) => s.is_free)?.position || 1;
 
   const handleSlotClick = useCallback(
     (
@@ -302,10 +300,20 @@ export function QueueSlotsModal({
 
       // 1. Join free slot
       if (isFree && !myPosition && user?.tg_id && subject) {
-        joinQueue({
-          subject,
-          data: { tg_id: user.tg_id, position: slotPos },
-        });
+        pendingHighlightPosRef.current = slotPos;
+        joinQueue(
+          {
+            subject,
+            data: { tg_id: user.tg_id, position: slotPos },
+          },
+          {
+            onError: () => {
+              if (pendingHighlightPosRef.current === slotPos) {
+                pendingHighlightPosRef.current = null;
+              }
+            },
+          },
+        );
         return;
       }
 
@@ -357,16 +365,23 @@ export function QueueSlotsModal({
 
   const handleMoveConfirm = useCallback(() => {
     if (!subject || !user?.tg_id || targetMovePosition === null) return;
+    const targetPos = targetMovePosition;
     haptic.selection();
+    pendingHighlightPosRef.current = targetPos;
     moveMutation.mutate(
       {
         subject,
-        data: { tg_id: user.tg_id, position: targetMovePosition },
+        data: { tg_id: user.tg_id, position: targetPos },
       },
       {
         onSuccess: () => {
           setIsMoveDrawerOpen(false);
           setTargetMovePosition(null);
+        },
+        onError: () => {
+          if (pendingHighlightPosRef.current === targetPos) {
+            pendingHighlightPosRef.current = null;
+          }
         },
       }
     );
@@ -374,11 +389,22 @@ export function QueueSlotsModal({
 
   const handleQuickJoinFirst = useCallback(() => {
     if (!subject || !user?.tg_id || myPosition) return;
+    const targetPos = firstFreeSlot;
     haptic.selection();
-    joinQueue({
-      subject,
-      data: { tg_id: user.tg_id, position: firstFreeSlot },
-    });
+    pendingHighlightPosRef.current = targetPos;
+    joinQueue(
+      {
+        subject,
+        data: { tg_id: user.tg_id, position: targetPos },
+      },
+      {
+        onError: () => {
+          if (pendingHighlightPosRef.current === targetPos) {
+            pendingHighlightPosRef.current = null;
+          }
+        },
+      },
+    );
   }, [subject, user?.tg_id, myPosition, joinQueue, firstFreeSlot]);
 
   const handleLeave = useCallback(() => {
@@ -416,7 +442,6 @@ export function QueueSlotsModal({
   }, [subject, user?.tg_id, selectedSlotForKick, kickMutation]);
 
   const colonIdx = subject ? subject.indexOf(':') : -1;
-  const queueDetails = queueData?.subject === subject ? queueData : undefined;
   const subjectName =
     currentMeta?.subject_name ||
     queueDetails?.subject_name ||
@@ -435,8 +460,8 @@ export function QueueSlotsModal({
   // Build a lookup Map once, then generate slots in O(n) instead of O(n×m)
   const slots = useMemo(() => {
     const queueMap = new Map<number, QueueUserInfo>();
-    if (queueData?.queue) {
-      for (const s of queueData.queue) {
+    if (queueDetails?.queue) {
+      for (const s of queueDetails.queue) {
         queueMap.set(s.position, s);
       }
     }
@@ -445,7 +470,7 @@ export function QueueSlotsModal({
       const pos = i + 1;
       const existing = queueMap.get(pos);
       const isFree = existing ? existing.is_free : (myPosition !== pos);
-      const isMe = queueData
+      const isMe = queueDetails
         ? Boolean(!isFree && user?.tg_id && Number(existing?.tg_id) === Number(user.tg_id))
         : (myPosition === pos);
       return {
@@ -459,30 +484,19 @@ export function QueueSlotsModal({
           : existing?.photo_url || null,
       };
     });
-  }, [totalPositions, queueData, user?.tg_id, user?.name, user?.photo_url, myPosition]);
+  }, [totalPositions, queueDetails, user?.tg_id, user?.name, user?.photo_url, myPosition]);
 
-  // Smoothly highlight any slot that becomes occupied (by you or another participant) while modal is open
+  // Only highlight a slot explicitly requested by a user join or move action
   useEffect(() => {
     if (!isOpen || !subject || !queueDetails) return;
+    const targetPos = pendingHighlightPosRef.current;
+    if (targetPos === null) return;
 
-    const nextMap = new Map<number, number | null>();
-    for (const s of slots) {
-      nextMap.set(s.pos, s.isFree ? null : (s.tgId ? Number(s.tgId) : -1));
+    const targetSlot = slots.find((s) => s.pos === targetPos);
+    if (targetSlot?.isMe) {
+      pendingHighlightPosRef.current = null;
+      triggerSlotHighlight(targetPos);
     }
-
-    if (prevOccupancyRef.current.subject !== subject) {
-      prevOccupancyRef.current = { subject, map: nextMap };
-      return;
-    }
-
-    const prevMap = prevOccupancyRef.current.map;
-    for (const [pos, nextOccupant] of nextMap) {
-      if (nextOccupant !== null && prevMap.get(pos) !== nextOccupant) {
-        triggerSlotHighlight(pos);
-      }
-    }
-
-    prevOccupancyRef.current = { subject, map: nextMap };
   }, [isOpen, subject, queueDetails, slots, triggerSlotHighlight]);
 
   return (

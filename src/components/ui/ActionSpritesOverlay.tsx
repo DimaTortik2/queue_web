@@ -2,7 +2,6 @@ import { useEffect, useRef } from "react";
 import {
   subscribeActionSprites,
   type ActionSpriteEvent,
-  type ActionSpriteKind,
 } from "@/lib/actionSprites";
 
 type ParticleShape = "dot" | "sparkle";
@@ -33,51 +32,13 @@ interface Ring {
   color: string;
 }
 
-const MAX_PARTICLES = 48;
-const MAX_RINGS = 8;
+const MAX_PARTICLES = 32;
+const MAX_RINGS = 6;
+const PIN_COLORS = ["#f59e0b", "#fbbf24", "#fde68a"] as const;
+const PIN_RING_COLOR = "#f59e0b";
 
 function randomBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
-}
-
-function getPrimaryHsl(): { h: number; s: number; l: number } {
-  const raw = getComputedStyle(document.documentElement)
-    .getPropertyValue("--primary")
-    .trim();
-  const match = /^(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)%\s+(\d+(?:\.\d+)?)%/.exec(raw);
-  if (!match) return { h: 262, s: 83, l: 58 };
-  return {
-    h: Number(match[1]),
-    s: Number(match[2]),
-    l: Number(match[3]),
-  };
-}
-
-function getPalette(kind: ActionSpriteKind): { colors: string[]; ringColor: string } {
-  const isDark = document.documentElement.classList.contains("dark");
-  const { h, s, l } = getPrimaryHsl();
-  const primary = `hsl(${h} ${s}% ${l}%)`;
-  const primaryBright = `hsl(${h} ${Math.min(s + 6, 96)}% ${Math.min(l + 18, 86)}%)`;
-  const primaryDeep = `hsl(${h} ${Math.min(s + 10, 96)}% ${Math.max(l - 12, 36)}%)`;
-
-  switch (kind) {
-    case "pin":
-      return {
-        colors: ["#f59e0b", "#fbbf24", "#fde68a"],
-        ringColor: "#f59e0b",
-      };
-    case "swapAccepted":
-      return {
-        colors: isDark ? ["#10b981", "#34d399", "#a7f3d0"] : ["#059669", "#10b981", "#34d399"],
-        ringColor: isDark ? "#34d399" : "#10b981",
-      };
-    case "swapSent":
-    default:
-      return {
-        colors: isDark ? [primary, primaryBright, "#ffffff"] : [primary, primaryDeep, primaryBright],
-        ringColor: primary,
-      };
-  }
 }
 
 function drawSparkle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, angle: number) {
@@ -146,20 +107,18 @@ export function ActionSpritesOverlay() {
       particles.push(p);
     };
 
-    const spawnBurst = ({ kind, x, y }: ActionSpriteEvent) => {
-      const { colors, ringColor } = getPalette(kind);
-
+    const spawnBurst = ({ x, y }: ActionSpriteEvent) => {
       if (rings.length >= MAX_RINGS) {
         rings.shift();
       }
       rings.push({
         x,
         y,
-        startR: kind === "pin" ? 6 : 10,
-        endR: kind === "pin" ? 23 : 34,
+        startR: 6,
+        endR: 23,
         life: 0,
         maxLife: reducedMotion ? 0.22 : 0.34,
-        color: ringColor,
+        color: PIN_RING_COLOR,
       });
 
       if (reducedMotion) {
@@ -167,18 +126,10 @@ export function ActionSpritesOverlay() {
         return;
       }
 
-      const count = kind === "pin" ? 8 : kind === "swapAccepted" ? 10 : 7;
-      const baseSpeed = kind === "pin" ? [46, 86] : [58, 108];
-      const baseAngleOffset = kind === "swapSent" ? -Math.PI * 0.28 : 0;
-      const spread = kind === "swapSent" ? Math.PI * 0.95 : Math.PI * 2;
-
+      const count = 8;
       for (let i = 0; i < count; i++) {
-        const stepAngle =
-          kind === "swapSent"
-            ? baseAngleOffset - spread * 0.5 + (spread * (i + 0.5)) / count
-            : (Math.PI * 2 * i) / count;
-        const angle = stepAngle + randomBetween(-0.18, 0.18);
-        const speed = randomBetween(baseSpeed[0], baseSpeed[1]);
+        const angle = (Math.PI * 2 * i) / count + randomBetween(-0.18, 0.18);
+        const speed = randomBetween(46, 86);
         const isSparkle = i % 2 === 0;
 
         pushParticle({
@@ -187,14 +138,14 @@ export function ActionSpritesOverlay() {
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           drag: 0.9,
-          gravity: kind === "swapSent" ? -12 : 28,
+          gravity: 28,
           size: isSparkle ? randomBetween(3.6, 5.0) : randomBetween(1.8, 2.6),
           angle: 0,
           spin: isSparkle ? randomBetween(-2.4, 2.4) : 0,
           life: 0,
           maxLife: randomBetween(0.36, 0.48),
           shape: isSparkle ? "sparkle" : "dot",
-          color: colors[i % colors.length],
+          color: PIN_COLORS[i % PIN_COLORS.length],
         });
       }
 
