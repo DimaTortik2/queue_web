@@ -32,6 +32,8 @@ export function DashboardView({ queueStartParam, onQueueStartParamHandled }: Das
   const { user } = useUserStore();
   const pinnedSubjects = usePreferencesStore((state) => state.pinnedSubjects);
   const calendarView = usePreferencesStore((state) => state.calendarView);
+  const hideSearch = usePreferencesStore((state) => state.hideSearch);
+  const hideFilters = usePreferencesStore((state) => state.hideFilters);
 
   const [search, setSearch] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<QueueFilter>(null);
@@ -53,6 +55,20 @@ export function DashboardView({ queueStartParam, onQueueStartParamHandled }: Das
     window.scrollTo(0, 0);
   }, [calendarView]);
 
+  // Clear hidden search query or filter so queues aren't unexpectedly filtered out.
+  useEffect(() => {
+    if (hideSearch && search) {
+      setSearch('');
+    }
+  }, [hideSearch, search]);
+
+  useEffect(() => {
+    if (hideFilters && (selectedFilter !== null || sortOrder !== 'desc')) {
+      setSelectedFilter(null);
+      setSortOrder('desc');
+    }
+  }, [hideFilters, selectedFilter, sortOrder]);
+
   // Modals state
   const [selectedQueueSubject, setSelectedQueueSubject] = useState<
     string | null
@@ -71,7 +87,7 @@ export function DashboardView({ queueStartParam, onQueueStartParamHandled }: Das
     isError: isErrorQueues,
     refetch: refetchQueues,
   } = useQueuesList({
-    search: search.trim() || undefined,
+    search: (!hideSearch && search.trim()) || undefined,
   });
 
   const {
@@ -229,48 +245,53 @@ export function DashboardView({ queueStartParam, onQueueStartParamHandled }: Das
       </header>
 
       {/* Large Search Bar */}
-      <div className="relative">
-        <MagnifyingGlass
-          size={18}
-          weight="bold"
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground/60"
-        />
-        <input
-          type="text"
-          placeholder="Поиск по предмету или типу сдачи..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full rounded-2xl border-0 bg-card py-3.5 pl-11 pr-4 text-sm font-medium text-foreground outline-none transition-colors placeholder:text-muted-foreground/50 hover:bg-card/90 focus:bg-accent"
-        />
-      </div>
+      {!hideSearch && (
+        <div className="relative">
+          <MagnifyingGlass
+            size={18}
+            weight="bold"
+            className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground/60"
+          />
+          <input
+            type="text"
+            placeholder="Поиск по предмету или типу сдачи..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full rounded-2xl border-0 bg-card py-3.5 pl-11 pr-4 text-sm font-medium text-foreground outline-none transition-colors placeholder:text-muted-foreground/50 hover:bg-card/90 focus:bg-accent"
+          />
+        </div>
+      )}
 
-      {/* Filters row — always visible */}
-      <div role="group" aria-label="Фильтры очередей" className="flex min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-        {filters.map(({ key, label, value }) => {
-          const isSelected = selectedFilter === value;
-          return (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => handleSelectFilter(value)}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-150 tap-press active:scale-95 ${
-                isSelected ? 'bg-foreground text-background' : 'bg-secondary text-muted-foreground hover:text-foreground'
-              }`}
-            >
-              <span>{label}</span>
-              {isSelected && sortOrder === 'asc' && (
-                <SortAscending size={14} weight="bold" className="shrink-0 animate-in fade-in zoom-in-75 duration-150" />
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {/* Filters row */}
+      {!hideFilters && (
+        <div role="group" aria-label="Фильтры очередей" className="flex min-w-0 items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          {filters.map(({ key, label, value }) => {
+            const isSelected = selectedFilter === value;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => handleSelectFilter(value)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all duration-150 tap-press active:scale-95 ${
+                  isSelected ? 'bg-foreground text-background' : 'bg-secondary text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <span>{label}</span>
+                {isSelected && sortOrder === 'asc' && (
+                  <SortAscending size={14} weight="bold" className="shrink-0 animate-in fade-in zoom-in-75 duration-150" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Queue display: calendar OR list */}
-      {calendarView && !search.trim() ? (
+      {calendarView && (hideSearch || !search.trim()) ? (
         <QueueCalendarView
           queues={filteredQueues}
+          currentUserTgId={user?.tg_id}
           calMonth={calMonth}
           selectedDate={calSelectedDate}
           onMonthChange={setCalMonth}

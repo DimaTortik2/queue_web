@@ -13,6 +13,8 @@ import {
   ArrowsLeftRight,
   CalendarBlank,
   Snowflake,
+  MagnifyingGlass,
+  Funnel,
 } from '@phosphor-icons/react';
 import { useUserStore } from '@/store/userStore';
 import {
@@ -42,6 +44,10 @@ export function ProfileView() {
     toggleCalendarView,
     snowEnabled,
     toggleSnow,
+    hideSearch,
+    toggleHideSearch,
+    hideFilters,
+    toggleHideFilters,
     textSize,
     setTextSize,
   } = usePreferencesStore();
@@ -464,6 +470,82 @@ export function ProfileView() {
             <div
               className={`w-5 h-5 rounded-full transition-transform duration-150 absolute top-1 left-1 ${
                 snowEnabled
+                  ? 'translate-x-5 bg-primary-foreground'
+                  : 'translate-x-0 bg-foreground/70'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* Sub-block 8: Hide Search Toggle */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+            <MagnifyingGlass size={20} className="text-muted-foreground shrink-0 mt-0.5 sm:mt-0" />
+            <div className="flex flex-col min-w-0 flex-1">
+              <span className="text-xs font-semibold text-foreground">
+                Скрыть поиск
+              </span>
+              <span className="text-[0.6875rem] text-muted-foreground leading-snug">
+                Убирает строку поиска со списка очередей
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={hideSearch}
+            aria-label="Скрыть поиск"
+            onClick={() => {
+              toggleHideSearch();
+              sound.switch();
+              if (!hideSearch) haptic.success();
+              else haptic.selection();
+            }}
+            className={`w-12 h-7 rounded-full transition-colors relative tap-press active:scale-95 shrink-0 ${
+              hideSearch ? 'bg-primary' : 'bg-secondary'
+            }`}
+          >
+            <div
+              className={`w-5 h-5 rounded-full transition-transform duration-150 absolute top-1 left-1 ${
+                hideSearch
+                  ? 'translate-x-5 bg-primary-foreground'
+                  : 'translate-x-0 bg-foreground/70'
+              }`}
+            />
+          </button>
+        </div>
+
+        {/* Sub-block 9: Hide Filters Toggle */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+            <Funnel size={20} className="text-muted-foreground shrink-0 mt-0.5 sm:mt-0" />
+            <div className="flex flex-col min-w-0 flex-1">
+              <span className="text-xs font-semibold text-foreground">
+                Скрыть фильтры
+              </span>
+              <span className="text-[0.6875rem] text-muted-foreground leading-snug">
+                Убирает панель фильтров со списка очередей
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={hideFilters}
+            aria-label="Скрыть фильтры"
+            onClick={() => {
+              toggleHideFilters();
+              sound.switch();
+              if (!hideFilters) haptic.success();
+              else haptic.selection();
+            }}
+            className={`w-12 h-7 rounded-full transition-colors relative tap-press active:scale-95 shrink-0 ${
+              hideFilters ? 'bg-primary' : 'bg-secondary'
+            }`}
+          >
+            <div
+              className={`w-5 h-5 rounded-full transition-transform duration-150 absolute top-1 left-1 ${
+                hideFilters
                   ? 'translate-x-5 bg-primary-foreground'
                   : 'translate-x-0 bg-foreground/70'
               }`}

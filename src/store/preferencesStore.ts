@@ -79,6 +79,8 @@ interface PreferencesState {
   disableSwapPopups: boolean;
   calendarView: boolean;
   snowEnabled: boolean;
+  hideSearch: boolean;
+  hideFilters: boolean;
   textSize: TextSize;
   setTheme: (theme: ThemeMode) => void;
   setAccentMode: (mode: AccentMode) => void;
@@ -96,6 +98,10 @@ interface PreferencesState {
   setCalendarView: (enabled: boolean) => void;
   toggleSnow: () => void;
   setSnowEnabled: (enabled: boolean) => void;
+  toggleHideSearch: () => void;
+  setHideSearch: (hidden: boolean) => void;
+  toggleHideFilters: () => void;
+  setHideFilters: (hidden: boolean) => void;
   setTextSize: (size: TextSize) => void;
   resetPreferences: () => void;
 }
@@ -112,6 +118,8 @@ export const usePreferencesStore = create<PreferencesState>()(
       disableSwapPopups: false,
       calendarView: false,
       snowEnabled: false,
+      hideSearch: false,
+      hideFilters: false,
       textSize: "s",
 
       setTheme: (theme: ThemeMode) => {
@@ -191,6 +199,22 @@ export const usePreferencesStore = create<PreferencesState>()(
         set({ snowEnabled });
       },
 
+      toggleHideSearch: () => {
+        set({ hideSearch: !get().hideSearch });
+      },
+
+      setHideSearch: (hideSearch: boolean) => {
+        set({ hideSearch });
+      },
+
+      toggleHideFilters: () => {
+        set({ hideFilters: !get().hideFilters });
+      },
+
+      setHideFilters: (hideFilters: boolean) => {
+        set({ hideFilters });
+      },
+
       setTextSize: (textSize: TextSize) => {
         set({ textSize });
         applyTextSize(textSize);
@@ -207,6 +231,8 @@ export const usePreferencesStore = create<PreferencesState>()(
           disableSwapPopups: false,
           calendarView: false,
           snowEnabled: false,
+          hideSearch: false,
+          hideFilters: false,
           textSize: "s",
         });
         applyTheme("system");
@@ -216,7 +242,7 @@ export const usePreferencesStore = create<PreferencesState>()(
     }),
     {
       name: "queue_preferences_storage",
-      version: 4,
+      version: 5,
       migrate: (persistedState: unknown, version: number) => {
         const state = (persistedState || {}) as Partial<PreferencesState>;
         if (version < 1) {
@@ -230,6 +256,10 @@ export const usePreferencesStore = create<PreferencesState>()(
         }
         if (version < 4) {
           state.snowEnabled = state.snowEnabled ?? false;
+        }
+        if (version < 5) {
+          state.hideSearch = state.hideSearch ?? false;
+          state.hideFilters = state.hideFilters ?? false;
         }
         return state as PreferencesState;
       },

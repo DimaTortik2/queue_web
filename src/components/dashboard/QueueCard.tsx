@@ -58,9 +58,9 @@ export function QueueCard({
               </Badge>
             )}
             {isJoined && (
-              <Badge className="whitespace-nowrap bg-primary text-primary-foreground">
+              <Badge className="whitespace-nowrap bg-primary text-primary-foreground py-1.5 leading-none">
                 <CheckCircle size={13} weight="fill" className="shrink-0" />
-                {myPosition}
+                <span className="leading-none tabular-nums translate-y-[0.5px]">{myPosition}</span>
               </Badge>
             )}
             {!queue.is_paused && !isJoined && (

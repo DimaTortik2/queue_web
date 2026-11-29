@@ -20,6 +20,7 @@ import { RequestsView } from "@/views/RequestsView";
 import { ProfileView } from "@/views/ProfileView";
 import { SwapRespondDrawer } from "@/components/queue/SwapRespondDrawer";
 import { SnowOverlay } from "@/components/ui/SnowOverlay";
+import { ActionSpritesOverlay } from "@/components/ui/ActionSpritesOverlay";
 
 const REQUESTS_START_PARAM = "requests";
 
@@ -171,6 +172,7 @@ function AppContent() {
       <NavigationBar />
 
       {snowEnabled && <SnowOverlay />}
+      <ActionSpritesOverlay />
 
       {/* Real-time incoming swap push drawer */}
       <SwapRespondDrawer

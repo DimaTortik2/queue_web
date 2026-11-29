@@ -213,3 +213,46 @@
   background-size: 200% 100%;
   animation: shimmerWave 1.6s infinite ease-in-out;
 }
+
+@keyframes slotMeSettle {
+  0% {
+    transform: scale(0.96);
+  }
+  45% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes slotGrayBreath {
+  0% {
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.16;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.animate-slot-me-highlight {
+  animation: slotMeSettle 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.animate-slot-other-highlight {
+  animation: slotGrayBreath 0.85s cubic-bezier(0.4, 0, 0.2, 1) both;
+  will-change: opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slot-me-highlight {
+    animation: none;
+  }
+  .animate-slot-other-highlight {
+    animation-duration: 0.35s;
+  }
+}

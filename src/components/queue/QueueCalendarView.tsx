@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { formatAutoDeleteTime } from '@/lib/dateUtils';
 import { Badge } from '@/components/ui/badge';
 import { QueuePinButton } from '@/components/queue/QueuePinButton';
-import { CheckCircle, LockSimple, Trash } from '@phosphor-icons/react';
+import { CheckCircle, CrownSimple, LockSimple, Trash } from '@phosphor-icons/react';
 import type { QueueMetaInfo } from '@/types';
 
 // ─── Formatters ──────────────────────────────────────────────────────────────
@@ -41,6 +41,7 @@ function toLocalDateKey(dateStr: string): string {
 
 interface QueueCalendarViewProps {
   queues: QueueMetaInfo[];
+  currentUserTgId?: number;
   calMonth: Date;
   selectedDate: Date | null;
   onMonthChange: (month: Date) => void;
@@ -52,6 +53,7 @@ interface QueueCalendarViewProps {
 
 export function QueueCalendarView({
   queues,
+  currentUserTgId,
   calMonth,
   selectedDate,
   onMonthChange,
@@ -139,6 +141,7 @@ export function QueueCalendarView({
             <CalendarQueueCard
               key={q.subject}
               queue={q}
+              isCreator={currentUserTgId ? q.created_by_tg_id === currentUserTgId : false}
               onOpen={onOpenQueue}
             />
           ))}
@@ -227,6 +230,7 @@ export function QueueCalendarView({
               <CalendarQueueCard
                 key={q.subject}
                 queue={q}
+                isCreator={currentUserTgId ? q.created_by_tg_id === currentUserTgId : false}
                 onOpen={onOpenQueue}
               />
             ))}
@@ -311,10 +315,11 @@ function CalendarDayCell({
 
 interface CalendarQueueCardProps {
   queue: QueueMetaInfo;
+  isCreator?: boolean;
   onOpen: (subject: string) => void;
 }
 
-function CalendarQueueCard({ queue, onOpen }: CalendarQueueCardProps) {
+function CalendarQueueCard({ queue, isCreator, onOpen }: CalendarQueueCardProps) {
   const occupancyPercent =
     queue.total_positions > 0
       ? Math.round((queue.taken_positions / queue.total_positions) * 100)
@@ -350,6 +355,9 @@ function CalendarQueueCard({ queue, onOpen }: CalendarQueueCardProps) {
         </div>
 
         <div className="flex items-start gap-1.5 shrink-0">
+          {isCreator && (
+            <CrownSimple size={18} weight="fill" role="img" alt="Создатель очереди" className="mt-0.5 shrink-0 text-primary" />
+          )}
           <div className="flex flex-col items-end gap-1.5">
             {queue.is_paused && (
               <Badge variant="warning" className="flex items-center gap-1">
@@ -358,9 +366,9 @@ function CalendarQueueCard({ queue, onOpen }: CalendarQueueCardProps) {
               </Badge>
             )}
             {isJoined && (
-              <Badge className="whitespace-nowrap bg-primary text-primary-foreground">
+              <Badge className="whitespace-nowrap bg-primary text-primary-foreground py-1.5 leading-none">
                 <CheckCircle size={13} weight="fill" className="shrink-0" />
-                {myPosition}
+                <span className="leading-none tabular-nums translate-y-[0.5px]">{myPosition}</span>
               </Badge>
             )}
             {!queue.is_paused && !isJoined && (
