@@ -1,4 +1,4 @@
-import { useState, memo } from "react";
+import { useEffect, useState, memo } from "react";
 
 interface SlotAvatarProps {
   photoUrl?: string | null;
@@ -19,16 +19,30 @@ export const SlotAvatar = memo(function SlotAvatar({
   const letter = (name || "?").trim()[0]?.toUpperCase() || "?";
   const fontSize = Math.max(9, Math.round(size * 0.42));
 
+  useEffect(() => {
+    setImgError(false);
+    if (!photoUrl) return;
+    let cancelled = false;
+    const probe = new Image();
+    probe.onerror = () => {
+      if (!cancelled) setImgError(true);
+    };
+    probe.src = photoUrl;
+    return () => {
+      cancelled = true;
+    };
+  }, [photoUrl]);
+
   if (photoUrl && !imgError) {
     return (
-      <img
-        src={photoUrl}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        onError={() => setImgError(true)}
-        style={{ width: size, height: size }}
-        className={`rounded-full object-cover shrink-0 select-none pointer-events-none ${className}`}
+      <div
+        aria-hidden="true"
+        style={{
+          width: size,
+          height: size,
+          backgroundImage: `url(${JSON.stringify(photoUrl)})`,
+        }}
+        className={`rounded-full bg-cover bg-center shrink-0 select-none pointer-events-none ${className}`}
       />
     );
   }
